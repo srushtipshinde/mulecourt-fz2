@@ -1,6 +1,7 @@
 import http.client
 import json
 import sys
+import tempfile
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
@@ -9,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import server
+from eval.paysim import evaluate_paysim_csv, format_markdown_report, load_paysim_pack
 from mulecourt_engine.bench import analyze_pack, compute_bench_verdict, export_graphml
 from mulecourt_engine.dataset import (
     generate_scale_scenario_pack,
@@ -288,6 +290,39 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             server.STATE = original_state
+
+    def test_paysim_adapter_maps_without_label_leak(self) -> None:
+        rows = [
+            "step,type,amount,nameOrig,nameDest,isFraud",
+            "1,PAYMENT,250,C1,M1,0",
+            "2,TRANSFER,15000,C2,M2,1",
+            "3,CASH_OUT,15000,M2,C3,1",
+            "4,PAYMENT,300,C4,M4,0",
+            "5,PAYMENT,420,C5,M5,0",
+            "10,PAYMENT,210,C6,M6,0",
+            "11,TRANSFER,22000,C7,M7,1",
+            "12,CASH_OUT,22000,M7,C8,1",
+            "13,PAYMENT,190,C9,M9,0",
+            "14,PAYMENT,500,C10,M10,0",
+        ]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8") as tmp:
+            tmp.write("\n".join(rows))
+            tmp_path = Path(tmp.name)
+        try:
+            pack = load_paysim_pack(tmp_path, sample_size=100, seed=42, split_fraction=0.5)
+            self.assertEqual(pack["devices"], [])
+            self.assertEqual(pack["corroborations"], [])
+            self.assertEqual(pack["sessions"], [])
+            self.assertTrue(all(not t["isComplaintLinked"] for t in pack["transactions"]))
+            by_id = {a["id"]: a for a in pack["accounts"]}
+            self.assertEqual(by_id["M2"]["groundTruth"], "mule")
+            self.assertEqual(by_id["C1"]["groundTruth"], "legit")
+            summary = evaluate_paysim_csv(tmp_path, sample_size=100, seed=42, split_fraction=0.5)
+            md = format_markdown_report(summary)
+            self.assertIn("Account label derivation rule", md)
+            self.assertIn("cannot be evaluated on PaySim", md)
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
