@@ -65,11 +65,12 @@ function pickField(row: Record<string, string>, keys: string[]): string {
 }
 
 function normalizeTruth(raw: string): GroundTruthLabel {
-  const v = raw.toLowerCase();
+  const v = raw.trim().toLowerCase();
   if (v === '1' || v === 'true' || v === 'mule' || v === 'fraud') return 'mule';
   if (v === 'mixed' || v === 'mixed_hijacked') return 'mixed_hijacked';
   if (v === 'innocent_recipient') return 'innocent_recipient';
-  return 'legit';
+  if (v === '0' || v === 'false' || v === 'legit' || v === 'honest') return 'legit';
+  return 'unknown';
 }
 
 function normalizeRole(raw: string): ClaimedRole {
@@ -299,7 +300,7 @@ function synthesizeAccountsFromTransactions(
       claimedRole: incoming.some((t) => t.channel === 'UPI-Merchant')
         ? 'Small Merchant'
         : 'Unknown',
-      groundTruth: hasComplaint || devList.length > 0 ? 'mule' : 'legit',
+      groundTruth: 'unknown',
       scenarioTag: 'Synthesized from Uploaded Transfers',
       summaryContext: `Auto-profiled from ${incoming.length} incoming and ${outgoing.length} outgoing uploaded transfers.`,
       baseline: {

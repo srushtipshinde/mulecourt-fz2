@@ -2,7 +2,8 @@ export type GroundTruthLabel =
   | 'mule'
   | 'legit'
   | 'mixed_hijacked'
-  | 'innocent_recipient';
+  | 'innocent_recipient'
+  | 'unknown';
 
 export type ClaimedRole =
   | 'Small Merchant'
@@ -288,11 +289,11 @@ export interface FreezePlanComparison {
 
 export interface AblationModelMetrics {
   stageName: string;
-  precision: number;
-  recall: number;
-  falseAlertRate: number;
-  falseExplanationRate: number;
-  falseExpansionRate: number;
+  precision: number | null;
+  recall: number | null;
+  falseAlertRate: number | null;
+  falseExplanationRate: number | null;
+  falseExpansionRate: number | null;
   reviewWorkloadPct: number;
   avgAnalystChecks: number;
   tp: number;
@@ -331,6 +332,7 @@ export interface InvestigatorDecision {
 export interface DatasetBenchmarkReport {
   trainCount: number;
   testCount: number;
+  labeledCount: number;
   splitTimestamp: string | null;
   processingLatencyMs: number;
   metrics: AblationModelMetrics[];

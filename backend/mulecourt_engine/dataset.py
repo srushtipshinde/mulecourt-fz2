@@ -631,7 +631,7 @@ def _synthesize_accounts(txs: list[dict[str, Any]], dev_map: dict[str, set[str]]
             "accountAgeDays": 60 if has_cmp else 320, "openingBalance": 5000,
             "currentBalance": max(1000, int(sum(t["amount"] for t in inc) - sum(t["amount"] for t in out_tx) + 5000)),
             "registeredCity": "Synthetic", "claimedRole": "Small Merchant" if any(t.get("channel") == "UPI-Merchant" for t in inc) else "Unknown",
-            "groundTruth": "mule" if (has_cmp or devs) else "legit", "scenarioTag": "Uploaded Organizer Account",
+            "groundTruth": "unknown", "scenarioTag": "Uploaded Organizer Account",
             "summaryContext": f"Auto-profiled from {len(inc)} incoming and {len(out_tx)} outgoing transfers.",
             "baseline": {"avgDailyInflow": 1200, "avgTicketSize": 1000, "repeatPayerRatio": 0.2 if has_cmp else 0.7, "businessHourRatio": 0.7, "historicalActiveDays": 12 if has_cmp else 180, "dormantDaysBeforeSpike": 30 if has_cmp else 0},
             "deviceIds": devs, "ipAddresses": [],

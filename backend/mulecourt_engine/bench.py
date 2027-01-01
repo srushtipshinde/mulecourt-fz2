@@ -141,16 +141,38 @@ def compute_freeze_plan(analyses: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def build_benchmark_report(analyses: list[dict[str, Any]], transactions: list[dict[str, Any]], latency_ms: float, split_ts: str | None) -> dict[str, Any]:
-    usable = [a for a in analyses if a["account"].get("inDataset") and a["account"]["id"] != "ACC-VICTIM-01" and not a["account"]["id"].startswith("SIM-VICTIM-")]
+    known_labels = {"mule", "mixed_hijacked", "legit", "innocent_recipient"}
+    usable = [
+        a for a in analyses
+        if a["account"].get("inDataset")
+        and a["account"]["id"] != "ACC-VICTIM-01"
+        and not a["account"]["id"].startswith("SIM-VICTIM-")
+    ]
     if split_ts:
         split_ms = parse_ts_ms(split_ts)
-        train_c = sum(1 for a in usable if min((parse_ts_ms(t["timestamp"]) for t in transactions if t["from"] == a["account"]["id"] or t["to"] == a["account"]["id"]), default=split_ms) < split_ms)
-        eval_set = [a for a in usable if min((parse_ts_ms(t["timestamp"]) for t in transactions if t["from"] == a["account"]["id"] or t["to"] == a["account"]["id"]), default=split_ms) >= split_ms]
+        train_c = sum(
+            1 for a in usable
+            if a["account"].get("groundTruth") in known_labels
+            and min((parse_ts_ms(t["timestamp"]) for t in transactions if t["from"] == a["account"]["id"] or t["to"] == a["account"]["id"]), default=split_ms) < split_ms
+        )
+        eval_all = [a for a in usable if min((parse_ts_ms(t["timestamp"]) for t in transactions if t["from"] == a["account"]["id"] or t["to"] == a["account"]["id"]), default=split_ms) >= split_ms]
     else:
         train_c = 0
-        eval_set = usable
+        eval_all = usable
 
-    def stats_for(preds: list[tuple[bool, bool]]) -> dict[str, Any]:
+    eval_labeled = [a for a in eval_all if a["account"].get("groundTruth") in known_labels]
+    labeled_count = len(eval_labeled)
+
+    def stats_for(preds: list[tuple[bool, bool]], all_preds: list[bool]) -> dict[str, Any]:
+        workload = (sum(1 for yp in all_preds if yp) / len(all_preds)) if all_preds else 0.0
+        if labeled_count == 0:
+            return {
+                "tp": 0, "fp": 0, "fn": 0, "tn": 0,
+                "precision": None,
+                "recall": None,
+                "falseAlertRate": None,
+                "reviewWorkloadPct": workload,
+            }
         tp = sum(1 for yt, yp in preds if yt and yp)
         fp = sum(1 for yt, yp in preds if not yt and yp)
         fn = sum(1 for yt, yp in preds if yt and not yp)
@@ -164,13 +186,23 @@ def build_benchmark_report(analyses: list[dict[str, Any]], transactions: list[di
         }
 
     is_pos = lambda a: a["account"]["groundTruth"] in {"mule", "mixed_hijacked"}
-    s1 = stats_for([(is_pos(a), a["prosecutor"]["rulesFlagged"]) for a in eval_set])
-    s2 = stats_for([(is_pos(a), a["prosecutor"]["riskScore"] >= 60) for a in eval_set])
-    s3 = stats_for([(is_pos(a), a["verdict"] in {"Review", "Urgent review"}) for a in eval_set])
+    s1 = stats_for(
+        [(is_pos(a), a["prosecutor"]["rulesFlagged"]) for a in eval_labeled],
+        [a["prosecutor"]["rulesFlagged"] for a in eval_all],
+    )
+    s2 = stats_for(
+        [(is_pos(a), a["prosecutor"]["riskScore"] >= 60) for a in eval_labeled],
+        [a["prosecutor"]["riskScore"] >= 60 for a in eval_all],
+    )
+    s3 = stats_for(
+        [(is_pos(a), a["verdict"] in {"Review", "Urgent review"}) for a in eval_labeled],
+        [a["verdict"] in {"Review", "Urgent review"} for a in eval_all],
+    )
 
     return {
         "trainCount": train_c,
-        "testCount": len(eval_set),
+        "testCount": len(eval_labeled) if labeled_count > 0 else len(eval_all),
+        "labeledCount": labeled_count,
         "splitTimestamp": split_ts,
         "processingLatencyMs": round(latency_ms, 2),
         "metrics": [

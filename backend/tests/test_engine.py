@@ -113,6 +113,25 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         after = run_with_accounts(shuffled_accounts)
         self.assertEqual(baseline, after)
 
+    def test_unlabelled_one_purchase_csv_is_not_labelled_mule(self) -> None:
+        csv_text = "\n".join([
+            "id,from,to,amount,timestamp,channel,is_complaint,device_id",
+            "T1,BUYER-1,SHOP-1,500,2026-12-15T12:00:00+05:30,UPI-Merchant,false,DEV-BUYER-1",
+        ])
+        pack = load_organizer_payload(csv_text, "one-purchase.csv")
+        for acc in pack["accounts"]:
+            self.assertEqual(acc["groundTruth"], "unknown")
+        model = train_risk_classifier(pack["accounts"], pack["transactions"], pack["devices"], pack["sessions"])
+        self.assertFalse(model["trainedOnSplit"])
+        self.assertEqual(model["trainSamples"], 0)
+        res = analyze_pack(pack)
+        report = res["benchmarkReport"]
+        self.assertEqual(report["labeledCount"], 0)
+        for m in report["metrics"]:
+            self.assertIsNone(m["precision"])
+            self.assertIsNone(m["recall"])
+            self.assertIsNone(m["falseAlertRate"])
+
 
 if __name__ == "__main__":
     unittest.main()

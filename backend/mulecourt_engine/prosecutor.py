@@ -98,7 +98,13 @@ def _sigmoid(z: float) -> float:
 
 
 def train_risk_classifier(train_accounts: list[dict[str, Any]], transactions: list[dict[str, Any]], devices: list[dict[str, Any]], sessions: list[dict[str, Any]]) -> dict[str, Any]:
-    usable = [a for a in train_accounts if a.get("inDataset") and a["id"] != "ACC-VICTIM-01" and not a["id"].startswith("SIM-VICTIM-")]
+    usable = [
+        a for a in train_accounts
+        if a.get("inDataset")
+        and a["id"] != "ACC-VICTIM-01"
+        and not a["id"].startswith("SIM-VICTIM-")
+        and a.get("groundTruth") in {"mule", "mixed_hijacked", "legit", "innocent_recipient"}
+    ]
     if len(usable) < 4:
         return {"weights": [1.2, 0.8, 0.9, 1.5, 0.7, 1.4, 2.0, -1.2, -1.0], "bias": -0.4, "means": [0.3] * len(FEATURE_NAMES), "stds": [0.35] * len(FEATURE_NAMES), "trainSamples": len(usable), "trainedOnSplit": False}
 
