@@ -29,6 +29,7 @@ import {
   checkBackendHealth,
   switchBackendPack,
   toggleBackendAppeal,
+  uploadToBackend,
 } from './engine/apiClient';
 import { analyzeAccountCase } from './engine/bench';
 import { trainRiskClassifier } from './engine/mlModel';
@@ -148,6 +149,7 @@ export function App() {
   );
   const [showGroundTruth, setShowGroundTruth] = useState(false);
   const [backendConnected, setBackendConnected] = useState(false);
+  const [backendOutOfSync, setBackendOutOfSync] = useState(false);
   const [sessionRequestMessage, setSessionRequestMessage] = useState<
     Record<string, string>
   >({});
@@ -237,6 +239,12 @@ export function App() {
     setSelectedAccountId(firstCandidate);
   };
 
+  const syncWithBackend = (promise: Promise<unknown>) => {
+    promise
+      .then(() => setBackendOutOfSync(false))
+      .catch(() => setBackendOutOfSync(true));
+  };
+
   const handleSelectBuiltinPack = (packId: 'demo-16' | 'scale-180-split') => {
     if (packId === 'demo-16') {
       applyPack(buildDefaultDemoPack());
@@ -244,7 +252,17 @@ export function App() {
       applyPack(generateScaleScenarioPack());
     }
     if (backendConnected) {
-      switchBackendPack(packId).catch(() => {});
+      syncWithBackend(switchBackendPack(packId));
+    }
+  };
+
+  const handleLoadCustomPack = (
+    pack: DatasetPack,
+    rawFile?: { filename: string; content: string }
+  ) => {
+    applyPack(pack);
+    if (backendConnected && rawFile) {
+      syncWithBackend(uploadToBackend(rawFile.filename, rawFile.content));
     }
   };
 
@@ -277,7 +295,7 @@ export function App() {
 
     setCorroborations(nextCorrs);
     if (backendConnected) {
-      toggleBackendAppeal(corroborationId).catch(() => {});
+      syncWithBackend(toggleBackendAppeal(corroborationId));
     }
     if (beforeCase) {
       setAuditLog((prev) => [
@@ -345,7 +363,7 @@ export function App() {
     setDecisions({});
     setSessionRequestMessage({});
     if (backendConnected && (activePack.id === 'demo-16' || activePack.id === 'scale-180-split')) {
-      switchBackendPack(activePack.id).catch(() => {});
+      syncWithBackend(switchBackendPack(activePack.id));
     }
   };
 
@@ -413,18 +431,26 @@ export function App() {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 ${
-                backendConnected
+                backendConnected && backendOutOfSync
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                  : backendConnected
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                   : 'border-slate-700/80 bg-slate-900/80 text-slate-400'
               }`}
               title={
-                backendConnected
-                  ? 'Synced with Python REST backend (/api/*)'
-                  : 'Running self-contained client engine'
+                backendConnected && backendOutOfSync
+                  ? 'Browser engine computes displayed results; latest sync to Python API failed (backend out of sync)'
+                  : backendConnected
+                  ? 'Browser engine computes displayed results; pack switches, uploads, and appeal toggles are mirrored to Python API (/api/*)'
+                  : 'Browser engine computes all results offline (Python API not connected)'
               }
             >
               <Server className="w-3.5 h-3.5" />
-              {backendConnected ? 'Python API Connected' : 'Standalone Engine'}
+              {backendConnected && backendOutOfSync
+                ? 'Browser Engine · Backend Out of Sync'
+                : backendConnected
+                ? 'Browser Engine · API Synced'
+                : 'Browser Engine (Offline)'}
             </span>
             <button
               onClick={() => setShowGroundTruth((v) => !v)}
@@ -494,7 +520,7 @@ export function App() {
         <DatasetSwitcherBar
           activePack={activePack}
           onSelectBuiltinPack={handleSelectBuiltinPack}
-          onLoadCustomPack={applyPack}
+          onLoadCustomPack={handleLoadCustomPack}
         />
 
         <div key={activeTab} className="mc-animate-in">

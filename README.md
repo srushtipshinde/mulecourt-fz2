@@ -26,7 +26,7 @@ npm run build
 cd ..\backend
 python server.py
 ```
-Open `http://127.0.0.1:8000/` — you will see **`Python API Connected`** in the header.
+Open `http://127.0.0.1:8000/` — you will see **`Browser Engine · API Synced`** in the header. Displayed results are computed by the in-browser TypeScript engine, while pack switches, CSV/JSON uploads, and appeal toggles are mirrored to the Python API (showing **`Backend Out of Sync`** if a sync request fails).
 
 ### Option 2: Separate Dev Servers
 1. **Backend**:
