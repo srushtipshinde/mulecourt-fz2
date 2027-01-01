@@ -25,7 +25,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
             Hold Only What You Can Trace — Penalise Innocent Rupees Locked
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Aligned with MHA SOP (2 Jan 2026) and Allahabad High Court guidance that a cybercrime lien should not exceed the disputed or traced amount. Legacy systems freeze 100% of every flagged account; MuleCourt compares that with targeted holds and reports funds not held compared with full freeze (note: this includes balances on both honest and flagged accounts).
+            Legacy systems freeze 100% of every flagged account; MuleCourt compares that with targeted holds capped at the account balance and traced disputed amount, and reports funds not held compared with full freeze (note: this includes balances on both honest and flagged accounts).
           </p>
         </div>
 

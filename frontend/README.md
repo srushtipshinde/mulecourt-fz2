@@ -8,7 +8,7 @@
 1. **Four-Stage Adversarial Trial Pipeline (`Prosecutor × Money-Level Defence × Money Accountant × Bench`)**
    - **Prosecutor**: Evaluates velocity, rapid pass-through, fan-in/fan-out, dormancy wake-ups, shared device fingerprints, and NCRP complaint links with directional SHAP-style feature attributions.
    - **Money-Level Defence (`U`)**: Computes the **Money-Level Unexplained Share** `U = 1 - (supported flagged value / total flagged value)` across 6 honest profiles (*Small Merchant, Chit-Fund Organiser, Rent/PG Collector, Salary/Vendor Payout, Family/Hostel Pooling, Marketplace/Freelancer*) along three axes (**Behaviour, Relationships, Independent Corroboration**), with **Anti-Spoof Camouflage Guards**.
-   - **Money Accountant (Tri-Accounting Certain Range)**: Computes **FIFO, Pro-Rata, and LIFO** bounds simultaneously to expose the exact certain range of victim funds sent onward vs. remaining in account, recommending a policy-capped proportional lien (aligned with MHA SOP Jan 2026 & Allahabad HC lien-limit principles).
+   - **Money Accountant (Tri-Accounting Certain Range)**: Computes **FIFO, Pro-Rata, and LIFO** bounds simultaneously to expose the exact certain range of victim funds sent onward vs. remaining in account, recommending a policy-capped proportional lien (capped at balance and traced disputed amount).
    - **Bench**: Combines all three into `Clear`, `Watch`, `Review`, or `Urgent review`, naming missing evidence.
 
 2. **Counterfactual "One Question" Optimizer**
@@ -33,11 +33,13 @@
 - **Safeguard Notice**: All verdicts and risk scores are investigative risk indicators for human review, never proof of wrongdoing or legal advice.
 - **Limitations**: Profile tests cover only the modelled honest archetypes; unusual legitimate accounts still require human judgment; cross-bank visibility ends at the dataset boundary.
 
+- **Items requiring human verification:** Earlier drafts referenced an MHA SOP (2 Jan 2026) and Allahabad High Court lien-limit guidance without source links. Those citations were removed until a human reviewer verifies primary sources.
+
 ## Running Locally
 
 ```powershell
-cd d:\MOVIES\mulecourt
-npm.cmd install
-npm.cmd test
-npm.cmd run dev
+cd frontend
+npm install
+npm test
+npm run dev
 ```
