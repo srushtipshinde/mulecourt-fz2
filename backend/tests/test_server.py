@@ -244,6 +244,29 @@ class TestMuleCourtServerAPI(unittest.TestCase):
         self.assertFalse(tampered["valid"])
         self.assertIsNotNone(tampered["brokenAtId"])
 
+    def test_session_id_isolates_visitor_state(self) -> None:
+        server.SESSIONS.reset()
+        # Invalid session header -> 400
+        code, _, _ = self._request("GET", "/api/health", headers={"X-Session-Id": "bad session!"})
+        self.assertEqual(code, 400)
+
+        # Visitor alice switches to scale-180-split
+        raw = json.dumps({"packId": "scale-180-split"}).encode("utf-8")
+        code, _, _ = self._request(
+            "POST",
+            "/api/pack",
+            raw,
+            {"Content-Type": "application/json", "Content-Length": str(len(raw)), "X-Session-Id": "alice_1"},
+        )
+        self.assertEqual(code, 200)
+
+        # Alice sees scale-180-split; Bob stays isolated on demo-16
+        _, _, alice_h = self._request("GET", "/api/health", headers={"X-Session-Id": "alice_1"})
+        _, _, bob_h = self._request("GET", "/api/health", headers={"X-Session-Id": "bob_2"})
+        self.assertEqual(json.loads(alice_h.decode("utf-8"))["pack"], "scale-180-split")
+        self.assertEqual(json.loads(bob_h.decode("utf-8"))["pack"], "demo-16")
+        server.SESSIONS.reset()
+
 
 if __name__ == "__main__":
     unittest.main()
