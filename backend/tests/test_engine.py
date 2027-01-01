@@ -52,6 +52,12 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         self.assertIsNotNone(res["freezePlan"]["legacyInnocentLocked"])
         for item in res["freezePlan"]["items"]:
             self.assertEqual(item["fundsNotHeld"], max(0, item["fullFreezeLockup"] - item["precisionLien"]))
+            self.assertLessEqual(item["precisionLien"], item["currentBalance"])
+            acc_res = by_id[item["accountId"]]
+            if acc_res["traceRange"]:
+                self.assertLessEqual(item["precisionLien"], acc_res["traceRange"]["victimFundsIn"])
+            else:
+                self.assertEqual(item["precisionLien"], 0)
         self.assertIn("<graphml", export_graphml(res["analyses"], pack["transactions"]))
 
     def test_scale_180_time_split_reduces_false_alerts(self) -> None:

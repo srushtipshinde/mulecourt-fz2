@@ -48,6 +48,11 @@ flowchart LR
 | highU | Watch |
 | otherwise | Clear |
 
+## Lien policy (C19)
+- **Clear / Watch:** hold `Rs 0`.
+- **Review / Urgent review with no traced victim-complaint money:** hold `Rs 0` until victim money is traced (strictly matches "holds only what it can trace").
+- **Review / Urgent review with traced victim-complaint money:** hold `min(proRataVictimInAccount, currentBalance, victimFundsIn)`. No lien may exceed the account balance or the traced disputed amount.
+
 ## API (`backend/server.py`)
 | Method and path | Body | Returns |
 |---|---|---|
