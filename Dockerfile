@@ -4,6 +4,7 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY backend/tests/fixtures/scale_parity_snapshot.json /app/backend/tests/fixtures/scale_parity_snapshot.json
 RUN npm run build
 
 # Stage 2: Python Production Server (API + Built Static Frontend)
