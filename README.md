@@ -4,6 +4,11 @@
 
 Prototype for **Incursion 2027 · Firewall Zero · FZ-2 (MuleTrace India)**. Detects suspected mule accounts, tests honest explanations at the transaction/money level (`U`), traces complaint-linked money with FIFO/Pro-Rata/LIFO bounds, and recommends **Rs 0** until victim money is traced (all verdicts are risk indicators for human review, never proof of wrongdoing).
 
+## Live Demo
+- **Hosted app (Railway, Docker):** https://mulecourt-web-production.up.railway.app (full-stack API + React SPA, `/api/health`)
+- **Offline single-file fallback (`v0.1.0-demo`):** https://github.com/srushtipshinde/mulecourt-fz2/releases/tag/v0.1.0-demo (`MuleCourt.html`, runs locally without a server)
+- **3-minute walkthrough:** [docs/DEMO.md](docs/DEMO.md)
+
 ## Problem
 
 Stolen funds move through layered accounts within minutes. Blanket account freezes can lock legitimate merchants, chit-fund pools, rent collectors, and family pooling accounts alongside suspected mules. MuleCourt pairs a **Prosecutor** with a **Money-Level Defence** and a **Proportional Tracer**, then leaves every final decision to a human analyst.
@@ -57,7 +62,8 @@ cd frontend && npm run dev
 ```
 Or run `.\run.ps1` / `run.bat` on Windows.
 
-### Option 3: Docker / Render / Netlify / Offline HTML
+### Option 3: Railway / Docker / Render / Netlify / Offline HTML
+- **Railway (currently live):** https://mulecourt-web-production.up.railway.app (single-container `Dockerfile` serving API + built SPA; healthcheck `/api/health`; mount a volume at `/app/backend/data` if you want SQLite data to persist across redeploys)
 - **Docker:** `docker build -t mulecourt-fz2 . && docker run -p 8000:8000 mulecourt-fz2`
 - **Render:** `render.yaml` (`env: docker`, `healthCheckPath: /api/health`)
 - **Netlify (frontend only):** `netlify.toml` (`base = "frontend"`, `publish = "dist"`)
@@ -66,7 +72,7 @@ Or run `.\run.ps1` / `run.bat` on Windows.
 ## Tests & Checks
 
 ```bash
-# Backend (Python stdlib, 14 tests incl. API, SQLite, parity, label-shuffle, PaySim adapter)
+# Backend (Python stdlib, 17 tests incl. API, SQLite, hash chain, sessions, auth/rate limit, parity, label-shuffle, PaySim adapter)
 cd backend && python -m unittest discover -s tests -v
 
 # Frontend (Vitest v5.1.2, 16 tests incl. parity snapshot, plus TypeScript build & offline HTML)
@@ -101,7 +107,7 @@ cd frontend && npm audit   # 0 vulnerabilities as of C09
 
 ## Limitations & Safeguards
 - **100% synthetic data:** no real personal, banking, NCRP, GST, or NPCI data is used. Never upload or commit real data.
-- **Shared state, no auth:** the Python prototype stores pack state in memory shared across all visitors and has no login/RBAC.
+- **No user login / RBAC:** per-tab `X-Session-Id` isolates visitor pack/appeal state in memory (shared `"default"` when omitted) and optional `MULECOURT_API_TOKEN` protects `/api/*`, but there is no multi-user authentication or role system. SQLite files on container hosts (e.g. Railway) are ephemeral across redeploys unless a volume is mounted at `/app/backend/data`.
 - **Cross-bank boundaries:** visibility stops at dataset edges (`EXT-BANK-GAP`).
 - **Dual engines:** Python and TypeScript copies are verified identical on the 180-account snapshot; long term, consolidate to one engine.
 - **Risk indicators only:** outputs never prove wrongdoing or constitute legal advice; human reviewers authorize any lien.
