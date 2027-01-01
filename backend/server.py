@@ -10,6 +10,7 @@ Serves:
 from __future__ import annotations
 
 import copy
+import hmac
 import json
 import logging
 import math
@@ -17,6 +18,7 @@ import mimetypes
 import os
 import threading
 import time
+from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -54,6 +56,61 @@ DEFAULT_CORS_ORIGINS = "http://127.0.0.1:5173,http://localhost:5173,http://127.0
 def get_allowed_cors_origins() -> list[str]:
     raw = os.environ.get("MULECOURT_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
     return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+class RateLimiter:
+    """Thread-safe sliding 60-second per-IP rate limiter for /api/* routes."""
+
+    def __init__(self, limit_per_min: int | None = None) -> None:
+        self._limit_override = limit_per_min
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def limit(self) -> int:
+        if self._limit_override is not None:
+            return self._limit_override
+        raw = os.environ.get("MULECOURT_RATE_LIMIT_PER_MIN", "120").strip()
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            return 120
+
+    def allow(self, client_ip: str) -> bool:
+        lim = self.limit()
+        if lim <= 0:
+            return True
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with self._lock:
+            q = self._hits.setdefault(client_ip, deque())
+            while q and q[0] < cutoff:
+                q.popleft()
+            if len(q) >= lim:
+                return False
+            q.append(now)
+            return True
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+RATE_LIMITER = RateLimiter()
+
+
+def is_authorized(headers: Any) -> bool:
+    """Optional token auth via MULECOURT_API_TOKEN (open when unset for demo/local use)."""
+    expected = os.environ.get("MULECOURT_API_TOKEN", "")
+    if not expected:
+        return True
+    auth_header = headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header[7:].strip()
+        return hmac.compare_digest(token, expected)
+    api_key = headers.get("X-API-Key", "")
+    if api_key:
+        return hmac.compare_digest(api_key, expected)
+    return False
 
 
 LOGGER = logging.getLogger("mulecourt.server")
@@ -234,22 +291,41 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
 
     def _log_request(self, method: str, path: str, status: int, started_at: float) -> None:
         dur_ms = (time.perf_counter() - started_at) * 1000.0
         LOGGER.info("method=%s path=%s status=%d duration_ms=%.2f", method, _safe_log_path(path), status, dur_ms)
 
-    def _send_json(self, code: int, data: Any) -> None:
+    def _send_json(self, code: int, data: Any, extra_headers: dict[str, str] | None = None) -> None:
         self._last_status = code
         body = json.dumps(data).encode("utf-8")
         self.send_response(code)
         self._send_security_headers()
         self._send_cors_headers()
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _check_api_guards(self, path: str) -> bool:
+        if not path.startswith("/api/") or path == "/api/health":
+            return True
+        if not is_authorized(self.headers):
+            self._send_json(401, {"error": "Unauthorized: valid API token required."})
+            return False
+        client_ip = self.client_address[0] if self.client_address else "unknown"
+        if not RATE_LIMITER.allow(client_ip):
+            self._send_json(
+                429,
+                {"error": "Rate limit exceeded. Retry shortly."},
+                extra_headers={"Retry-After": "60"},
+            )
+            return False
+        return True
 
     def _serve_static(self, req_path: str) -> bool:
         static_dir = resolve_static_dir()
@@ -293,6 +369,8 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         self._last_status = 500
         try:
+            if not self._check_api_guards(path):
+                return
             self._handle_get(path)
         except Exception:
             LOGGER.error("Unhandled GET error on path=%s", _safe_log_path(path))
@@ -343,6 +421,8 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         self._last_status = 500
         try:
+            if not self._check_api_guards(path):
+                return
             self._handle_post(path)
         except Exception:
             LOGGER.error("Unhandled POST error on path=%s", _safe_log_path(path))
