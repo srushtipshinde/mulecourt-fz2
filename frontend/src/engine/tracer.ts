@@ -76,9 +76,7 @@ export function computeTriAccountingRange(
       'en-IN'
     )} (capped at current balance Rs ${currentBalance.toLocaleString(
       'en-IN'
-    )} and disputed amount Rs ${disputedAmount.toLocaleString(
-      'en-IN'
-    )}; aligned with MHA SOP & Allahabad HC lien-limit guidance).`,
+    )} and disputed amount Rs ${disputedAmount.toLocaleString('en-IN')}).`,
   };
 }
 
