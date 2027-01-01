@@ -85,7 +85,7 @@ C03 and C07 both edit the generators: finish C03 first, then make the two match.
 | C16 | P1 | Guided demo | A 3-minute path from complaint to lien, with a reset button | [ ] |
 | C17 | P2 | Root README, architecture diagram, licence | A new person can run it from the README alone | [ ] |
 
-| C18 | P0 | "Innocent funds saved" is full freeze minus lien, so it includes mule accounts' money | Renamed to "funds not held", or computed only from evaluation labels and shown as such | [ ] |
+| C18 | P0 | "Innocent funds saved" is full freeze minus lien, so it includes mule accounts' money | Renamed to "funds not held", or computed only from evaluation labels and shown as such | [x] |
 | C19 | P0 | Untraced Review accounts are held by unexplained share, and no disputed-amount cap applies, which contradicts "holds only what it can trace" | Team picks: hold 0 without a trace, or state the exception in UI and README | [ ] |
 
 C10 is partly done: the CI workflow is included; API tests are still to write.

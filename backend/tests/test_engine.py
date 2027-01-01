@@ -47,7 +47,11 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         self.assertEqual(chit["verdict"], "Review")
         self.assertEqual(chit["oneQuestion"]["ifTrueVerdict"], "Clear")
 
-        self.assertGreater(res["freezePlan"]["precisionInnocentSaved"], 0)
+        self.assertGreater(res["freezePlan"]["precisionFundsNotHeld"], 0)
+        self.assertTrue(res["freezePlan"]["hasEvaluationLabels"])
+        self.assertIsNotNone(res["freezePlan"]["legacyInnocentLocked"])
+        for item in res["freezePlan"]["items"]:
+            self.assertEqual(item["fundsNotHeld"], max(0, item["fullFreezeLockup"] - item["precisionLien"]))
         self.assertIn("<graphml", export_graphml(res["analyses"], pack["transactions"]))
 
     def test_scale_180_time_split_reduces_false_alerts(self) -> None:
@@ -132,6 +136,8 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         res = analyze_pack(pack)
         report = res["benchmarkReport"]
         self.assertEqual(report["labeledCount"], 0)
+        self.assertFalse(res["freezePlan"]["hasEvaluationLabels"])
+        self.assertIsNone(res["freezePlan"]["legacyInnocentLocked"])
         for m in report["metrics"]:
             self.assertIsNone(m["precision"])
             self.assertIsNone(m["recall"])

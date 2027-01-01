@@ -3,17 +3,20 @@ import { BarChart3, CheckCircle2, Clock, FlaskConical, ShieldAlert } from 'lucid
 import {
   AccountCaseAnalysis,
   DatasetBenchmarkReport,
+  FreezePlanComparison,
 } from '../types/mulecourt';
 import { verdictBadgeClass } from './AlertQueueView';
 
 interface AblationStressViewProps {
   report: DatasetBenchmarkReport;
+  freezePlan: FreezePlanComparison;
   analyses: AccountCaseAnalysis[];
   onOpenCase: (accountId: string) => void;
 }
 
 export const AblationStressView: React.FC<AblationStressViewProps> = ({
   report,
+  freezePlan,
   analyses,
   onOpenCase,
 }) => {
@@ -200,6 +203,22 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
             </div>
           ))}
         </div>
+        {report.labeledCount > 0 && freezePlan.legacyInnocentLocked !== null && (
+          <div className="rounded-xl border border-sky-500/30 bg-sky-950/20 px-4 py-3 text-xs text-sky-200 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Evaluation-only (uses ground-truth labels):</strong> Legacy full-freeze rules would lock an estimated{' '}
+              <strong className="font-mono">
+                Rs {freezePlan.legacyInnocentLocked.toLocaleString('en-IN')}
+              </strong>{' '}
+              in innocent/non-traced balances. Total funds not held compared with full freeze:{' '}
+              <strong className="font-mono">
+                Rs {freezePlan.precisionFundsNotHeld.toLocaleString('en-IN')}
+              </strong>
+              .
+            </span>
+          </div>
+        )}
+
       </div>
 
       {/* 6 Adversarial Stress-Test Matrix */}

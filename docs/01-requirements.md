@@ -26,7 +26,7 @@ Out: real bank integration, real personal data, automatic freezing, login and ro
 | FR-07 | Record human decision | Survives restart | C13 |
 | FR-08 | Export graph and dossier | GraphML, GEXF, JSON, HTML | existing |
 | FR-09 | Report detection quality | Precision, recall, false-alert rate on a held-out set | C03, C12 |
-| FR-10 | Report money effect honestly | Each figure's name matches its formula | C18 |
+| FR-10 | Report money effect honestly | Renamed to "funds not held compared with full freeze" (`fullFreezeLockup - precisionLien`); eval-only innocent-funds estimate shown only in the evaluation view when labels exist, hidden for unlabelled uploads | C18 (done) |
 
 ## Non-functional requirements (targets, not yet measured)
 | ID | Requirement |

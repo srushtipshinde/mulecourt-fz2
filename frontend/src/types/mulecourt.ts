@@ -273,17 +273,18 @@ export interface FreezePlanItem {
   fullFreezeLockup: number;
   precisionLien: number;
   victimFundsCovered: number;
-  innocentFundsSaved: number;
+  fundsNotHeld: number;
   rationale: string;
 }
 
 export interface FreezePlanComparison {
   totalVictimAtRisk: number;
+  hasEvaluationLabels: boolean;
   legacyFullFreezeTotalLocked: number;
-  legacyInnocentLocked: number;
+  legacyInnocentLocked: number | null;
   precisionTotalLien: number;
   precisionVictimCovered: number;
-  precisionInnocentSaved: number;
+  precisionFundsNotHeld: number;
   items: FreezePlanItem[];
 }
 

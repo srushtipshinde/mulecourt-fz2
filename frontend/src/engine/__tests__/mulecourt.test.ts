@@ -103,11 +103,16 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     ).toBe(true);
   });
 
-  it('saves innocent rupees in Collateral-Minimizing Freeze Plan vs Legacy Full Freeze', () => {
+  it('reports funds not held compared with full freeze and eval-only innocent balance', () => {
     const all = analyzeAll();
     const plan = computeFreezePlan(all);
-    expect(plan.precisionInnocentSaved).toBeGreaterThan(0);
+    expect(plan.precisionFundsNotHeld).toBeGreaterThan(0);
+    expect(plan.hasEvaluationLabels).toBe(true);
+    expect(plan.legacyInnocentLocked).not.toBeNull();
     expect(plan.precisionTotalLien).toBeLessThan(plan.legacyFullFreezeTotalLocked);
+    for (const item of plan.items) {
+      expect(item.fundsNotHeld).toBe(Math.max(0, item.fullFreezeLockup - item.precisionLien));
+    }
   });
 
   it('reduces false-alert rate in MuleCourt ablation stage vs Rules Baseline', () => {
@@ -310,6 +315,9 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     );
     const report = buildDatasetBenchmarkReport(analyses, pack.transactions, 1.0);
     expect(report.labeledCount).toBe(0);
+    const plan = computeFreezePlan(analyses);
+    expect(plan.hasEvaluationLabels).toBe(false);
+    expect(plan.legacyInnocentLocked).toBeNull();
     for (const m of report.metrics) {
       expect(m.precision).toBeNull();
       expect(m.recall).toBeNull();

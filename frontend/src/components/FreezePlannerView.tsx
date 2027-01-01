@@ -25,7 +25,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
             Hold Only What You Can Trace — Penalise Innocent Rupees Locked
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Aligned with MHA SOP (2 Jan 2026) and Allahabad High Court guidance that a cybercrime lien should not exceed the disputed or traced amount. Legacy systems freeze 100% of every flagged account; MuleCourt caps holds at the pro-rata traced share and protects cleared look-alikes.
+            Aligned with MHA SOP (2 Jan 2026) and Allahabad High Court guidance that a cybercrime lien should not exceed the disputed or traced amount. Legacy systems freeze 100% of every flagged account; MuleCourt compares that with targeted holds and reports funds not held compared with full freeze (note: this includes balances on both honest and flagged accounts).
           </p>
         </div>
 
@@ -65,11 +65,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
             Rs {plan.legacyFullFreezeTotalLocked.toLocaleString('en-IN')}
           </div>
           <div className="text-xs text-slate-400 mt-1">
-            Includes{' '}
-            <strong className="text-rose-300">
-              Rs {plan.legacyInnocentLocked.toLocaleString('en-IN')}
-            </strong>{' '}
-            of innocent / look-alike funds locked
+            Total balance locked across all accounts flagged by rules/score
           </div>
         </div>
 
@@ -90,14 +86,14 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
         <div className="mc-card mc-card-hover rounded-2xl p-4 relative overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-sky-500/80 to-sky-400/20" />
           <div className="flex items-center justify-between text-xs text-sky-300 font-medium">
-            <span>Innocent Citizen Funds Protected</span>
+            <span>Funds Not Held vs. Full Freeze</span>
             <Unlock className="w-4 h-4" />
           </div>
           <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-sky-200">
-            Rs {plan.precisionInnocentSaved.toLocaleString('en-IN')}
+            Rs {plan.precisionFundsNotHeld.toLocaleString('en-IN')}
           </div>
           <div className="text-xs text-slate-400 mt-1">
-            Collateral harm avoided vs. blanket account freezes
+            Full-freeze lockup minus precision lien (all flagged accounts, not only innocent ones)
           </div>
         </div>
       </div>
@@ -110,8 +106,8 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
           </span>
           <span className="font-mono text-emerald-300 tabular-nums">
             {plan.legacyFullFreezeTotalLocked > 0
-              ? Math.round((plan.precisionInnocentSaved / plan.legacyFullFreezeTotalLocked) * 100)
-              : 0}% collateral capital unlocked
+              ? Math.round((plan.precisionFundsNotHeld / plan.legacyFullFreezeTotalLocked) * 100)
+              : 0}% of full-freeze total not held
           </span>
         </div>
         <div className="h-3.5 w-full rounded-full bg-slate-950 border border-slate-800 overflow-hidden flex">
@@ -131,11 +127,11 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
             style={{
               width: `${
                 plan.legacyFullFreezeTotalLocked > 0
-                  ? Math.round((plan.precisionInnocentSaved / plan.legacyFullFreezeTotalLocked) * 100)
+                  ? Math.round((plan.precisionFundsNotHeld / plan.legacyFullFreezeTotalLocked) * 100)
                   : 0
               }%`,
             }}
-            title="Innocent Funds Protected"
+            title="Funds not held compared with full freeze"
           />
         </div>
         <div className="flex flex-wrap gap-4 text-[11px] text-slate-400">
@@ -143,7 +139,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" /> Precision Lien Held
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-sky-500/50" /> Innocent Funds Kept Accessible
+            <span className="w-2.5 h-2.5 rounded-sm bg-sky-500/50" /> Funds Not Held vs. Full Freeze
           </span>
         </div>
       </div>
@@ -166,7 +162,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
                 <th className="px-4 py-3">Current Balance</th>
                 <th className="px-4 py-3">Legacy Full Freeze</th>
                 <th className="px-4 py-3">MuleCourt Lien</th>
-                <th className="px-4 py-3">Innocent Funds Saved</th>
+                <th className="px-4 py-3">Funds Not Held vs. Full Freeze</th>
                 <th className="px-4 py-3">Policy Rationale</th>
               </tr>
             </thead>
@@ -200,7 +196,7 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
                       Rs {activeHold.toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3 font-mono text-sky-300">
-                      Rs {item.innocentFundsSaved.toLocaleString('en-IN')}
+                      Rs {item.fundsNotHeld.toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3 text-slate-300 max-w-md">
                       {item.rationale}
