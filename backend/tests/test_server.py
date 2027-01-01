@@ -217,6 +217,33 @@ class TestMuleCourtServerAPI(unittest.TestCase):
             else:
                 os.environ["MULECOURT_RATE_LIMIT_PER_MIN"] = orig_limit
 
+    def test_tamper_evident_audit_chain_detects_edits(self) -> None:
+        import sqlite3
+        from contextlib import closing
+
+        # Create two chained audit entries via appeal toggles
+        raw = json.dumps({"corroborationId": "CORR-CHIT-ROSTER"}).encode("utf-8")
+        hdrs = {"Content-Type": "application/json", "Content-Length": str(len(raw))}
+        self.assertEqual(self._request("POST", "/api/appeal/toggle", raw, hdrs)[0], 200)
+        self.assertEqual(self._request("POST", "/api/appeal/toggle", raw, hdrs)[0], 200)
+
+        code, _, data = self._request("GET", "/api/audit-log/verify")
+        self.assertEqual(code, 200)
+        res = json.loads(data.decode("utf-8"))
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["entriesChecked"], 2)
+        self.assertIsNone(res["brokenAtId"])
+
+        # Tamper directly with row 1 in SQLite and verify chain catches it
+        with closing(sqlite3.connect(str(server.STORE.db_path))) as conn, conn:
+            conn.execute("UPDATE audit_log SET after_verdict = 'TamperedVerdict' WHERE rowid = 1")
+
+        code, _, data = self._request("GET", "/api/audit-log/verify")
+        self.assertEqual(code, 200)
+        tampered = json.loads(data.decode("utf-8"))
+        self.assertFalse(tampered["valid"])
+        self.assertIsNotNone(tampered["brokenAtId"])
+
 
 if __name__ == "__main__":
     unittest.main()
