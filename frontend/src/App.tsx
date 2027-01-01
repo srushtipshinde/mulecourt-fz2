@@ -494,6 +494,7 @@ export function App() {
           {activeTab === 'ablation' && (
             <AblationStressView
               report={benchmarkReport}
+              freezePlan={freezePlan}
               analyses={analyses}
               onOpenCase={handleOpenCase}
             />

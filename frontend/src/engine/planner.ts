@@ -26,31 +26,37 @@ export function computeFreezePlan(
   const items: FreezePlanItem[] = [];
   let legacyFullFreezeTotalLocked = 0;
   let legacyInnocentLocked = 0;
+  let hasEvaluationLabels = false;
   let precisionTotalLien = 0;
   let precisionVictimCovered = 0;
-  let precisionInnocentSaved = 0;
+  let precisionFundsNotHeld = 0;
 
   for (const c of candidates) {
     const bal = c.account.currentBalance;
+    const truth = c.account.groundTruth;
+    const hasLabel = truth !== 'unknown';
     const isActuallyMuleOrMixed =
-      c.account.groundTruth === 'mule' || c.account.groundTruth === 'mixed_hijacked';
+      truth === 'mule' || truth === 'mixed_hijacked';
 
     // Legacy system freezes full balance of any account that triggers Prosecutor rules/score
     const legacyTriggers = c.prosecutor.rulesFlagged || c.prosecutor.riskScore >= 60;
     const fullFreezeLockup = legacyTriggers ? bal : 0;
 
-    // Estimated innocent balance inside this account
+    // Evaluation-only estimate of innocent balance locked by legacy freeze (hidden for unlabelled uploads)
     const tracedVictimRemaining = c.traceRange
       ? c.traceRange.views[1].victimStillInAccount
       : 0;
-    const innocentPortion =
-      c.account.groundTruth === 'legit' || c.account.groundTruth === 'innocent_recipient'
-        ? bal
-        : Math.max(0, bal - tracedVictimRemaining);
 
     if (legacyTriggers) {
       legacyFullFreezeTotalLocked += fullFreezeLockup;
-      legacyInnocentLocked += innocentPortion;
+      if (hasLabel) {
+        hasEvaluationLabels = true;
+        const innocentPortion =
+          truth === 'legit' || truth === 'innocent_recipient'
+            ? bal
+            : Math.max(0, bal - tracedVictimRemaining);
+        legacyInnocentLocked += innocentPortion;
+      }
     }
 
     // MuleCourt Precision Lien:
@@ -64,7 +70,7 @@ export function computeFreezePlan(
       precisionLien = 0;
       rationale = `Cleared / Watch by Defence (${c.defence.outcome}); Rs ${bal.toLocaleString(
         'en-IN'
-      )} protected from wrongful freeze.`;
+      )} not held compared with full freeze.`;
     } else if (c.traceRange && c.traceRange.suggestedLien > 0) {
       precisionLien = c.traceRange.suggestedLien;
       rationale = `Pro-rata traced victim lien (Rs ${precisionLien.toLocaleString(
@@ -84,11 +90,11 @@ export function computeFreezePlan(
     const victimCovered = isActuallyMuleOrMixed
       ? Math.min(precisionLien, Math.max(tracedVictimRemaining, precisionLien))
       : 0;
-    const innocentSaved = Math.max(0, fullFreezeLockup - precisionLien);
+    const fundsNotHeld = Math.max(0, fullFreezeLockup - precisionLien);
 
     precisionTotalLien += precisionLien;
     precisionVictimCovered += victimCovered;
-    precisionInnocentSaved += innocentSaved;
+    precisionFundsNotHeld += fundsNotHeld;
 
     items.push({
       accountId: c.account.id,
@@ -97,7 +103,7 @@ export function computeFreezePlan(
       fullFreezeLockup,
       precisionLien,
       victimFundsCovered: victimCovered,
-      innocentFundsSaved: innocentSaved,
+      fundsNotHeld,
       rationale,
     });
   }
@@ -111,11 +117,12 @@ export function computeFreezePlan(
 
   return {
     totalVictimAtRisk,
+    hasEvaluationLabels,
     legacyFullFreezeTotalLocked,
-    legacyInnocentLocked,
+    legacyInnocentLocked: hasEvaluationLabels ? legacyInnocentLocked : null,
     precisionTotalLien,
     precisionVictimCovered,
-    precisionInnocentSaved,
+    precisionFundsNotHeld,
     items: items.sort((a, b) => b.fullFreezeLockup - a.fullFreezeLockup),
   };
 }

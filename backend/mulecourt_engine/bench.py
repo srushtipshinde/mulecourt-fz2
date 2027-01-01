@@ -101,11 +101,13 @@ def analyze_pack(pack: dict[str, Any]) -> dict[str, Any]:
 
 
 def compute_freeze_plan(analyses: list[dict[str, Any]]) -> dict[str, Any]:
+    known_labels = {"mule", "mixed_hijacked", "legit", "innocent_recipient"}
     items = []
     legacy_locked = 0.0
     legacy_inno = 0.0
     prec_total = 0.0
-    prec_saved = 0.0
+    prec_not_held = 0.0
+    has_eval_labels = False
 
     for c in analyses:
         acc = c["account"]
@@ -114,17 +116,20 @@ def compute_freeze_plan(analyses: list[dict[str, Any]]) -> dict[str, Any]:
         if not (c["prosecutor"]["rulesFlagged"] or c["prosecutor"]["riskScore"] >= 55 or c["traceRange"]):
             continue
         bal = acc["currentBalance"]
+        truth = acc.get("groundTruth")
         leg_trig = c["prosecutor"]["rulesFlagged"] or c["prosecutor"]["riskScore"] >= 60
         full_lock = bal if leg_trig else 0
         traced_rem = c["traceRange"]["views"][1]["victimStillInAccount"] if c["traceRange"] else 0
-        inno_port = bal if acc["groundTruth"] in {"legit", "innocent_recipient"} else max(0, bal - traced_rem)
         if leg_trig:
             legacy_locked += full_lock
-            legacy_inno += inno_port
+            if truth in known_labels:
+                has_eval_labels = True
+                inno_port = bal if truth in {"legit", "innocent_recipient"} else max(0, bal - traced_rem)
+                legacy_inno += inno_port
 
         if c["verdict"] in {"Clear", "Watch"}:
             lien = 0
-            rat = f"Cleared / Watch by Defence; Rs {bal:,} protected."
+            rat = f"Cleared / Watch by Defence; Rs {bal:,} not held."
         elif c["traceRange"] and c["traceRange"]["suggestedLien"] > 0:
             lien = c["traceRange"]["suggestedLien"]
             rat = f"Pro-rata traced lien (Rs {lien:,} of Rs {bal:,})."
@@ -132,12 +137,19 @@ def compute_freeze_plan(analyses: list[dict[str, Any]]) -> dict[str, Any]:
             lien = min(bal, round(bal * c["defence"]["unexplainedShare"]))
             rat = f"Targeted unexplained-share hold ({round(c['defence']['unexplainedShare']*100)}% of balance)."
 
-        saved = max(0, full_lock - lien)
+        not_held = max(0, full_lock - lien)
         prec_total += lien
-        prec_saved += saved
-        items.append({"accountId": acc["id"], "accountName": acc["displayName"], "currentBalance": bal, "fullFreezeLockup": full_lock, "precisionLien": lien, "innocentFundsSaved": saved, "rationale": rat})
+        prec_not_held += not_held
+        items.append({"accountId": acc["id"], "accountName": acc["displayName"], "currentBalance": bal, "fullFreezeLockup": full_lock, "precisionLien": lien, "fundsNotHeld": not_held, "rationale": rat})
 
-    return {"legacyFullFreezeTotalLocked": round(legacy_locked), "legacyInnocentLocked": round(legacy_inno), "precisionTotalLien": round(prec_total), "precisionInnocentSaved": round(prec_saved), "items": sorted(items, key=lambda x: x["fullFreezeLockup"], reverse=True)}
+    return {
+        "hasEvaluationLabels": has_eval_labels,
+        "legacyFullFreezeTotalLocked": round(legacy_locked),
+        "legacyInnocentLocked": round(legacy_inno) if has_eval_labels else None,
+        "precisionTotalLien": round(prec_total),
+        "precisionFundsNotHeld": round(prec_not_held),
+        "items": sorted(items, key=lambda x: x["fullFreezeLockup"], reverse=True),
+    }
 
 
 def build_benchmark_report(analyses: list[dict[str, Any]], transactions: list[dict[str, Any]], latency_ms: float, split_ts: str | None) -> dict[str, Any]:

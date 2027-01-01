@@ -21,7 +21,7 @@
    - Expands upstream and downstream from flagged transfers only when one of 6 candidate triggers fires, bounded by depth and branch budget, and explicitly renders **Cross-Bank Data Gaps** rather than inferring off-dataset destinations.
 
 5. **Collateral-Minimizing Precision Lien Planner**
-   - Compares **Legacy 100% Full Account Freeze** against **MuleCourt Precision Lien Plan**, quantifying exact **Innocent Citizen Funds Protected**.
+   - Compares **Legacy 100% Full Account Freeze** against **MuleCourt Precision Lien Plan**, quantifying **funds not held compared with full freeze** (note: this difference includes balances on both honest and flagged accounts).
 
 6. **Time-Slider Replay, Multilingual Case Summary (EN / हिन्दी / मराठी) & Graph Export**
    - Interactive network graph with shared-device overlay, animated Time-Slider playback, fact-only summaries in English/Hindi/Marathi, and one-click **GraphML**, **GEXF**, and **JSON** export.
