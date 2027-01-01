@@ -17,6 +17,7 @@ import { CaseTrialView } from './components/CaseTrialView';
 import { DatasetSwitcherBar } from './components/DatasetSwitcherBar';
 import { FreezePlannerView } from './components/FreezePlannerView';
 import { GraphReplayView } from './components/GraphReplayView';
+import { GuidedDemoBar } from './components/GuidedDemoBar';
 import {
   SYNTHETIC_ACCOUNTS,
   SYNTHETIC_CORROBORATIONS,
@@ -150,6 +151,7 @@ export function App() {
   const [sessionRequestMessage, setSessionRequestMessage] = useState<
     Record<string, string>
   >({});
+  const [demoStep, setDemoStep] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -347,6 +349,34 @@ export function App() {
     }
   };
 
+  const applyGuidedDemoStep = (stepIndex: number) => {
+    setDemoStep(stepIndex);
+    if (activePack.id !== 'demo-16') {
+      handleSelectBuiltinPack('demo-16');
+    }
+    if (stepIndex === 0) {
+      setActiveTab('queue');
+    } else if (stepIndex === 1) {
+      setSelectedAccountId('ACC-MULE-B');
+      setActiveTab('graph');
+    } else if (stepIndex === 2) {
+      setSelectedAccountId('ACC-MULE-B');
+      setActiveTab('trial');
+    } else if (stepIndex === 3) {
+      setSelectedAccountId('ACC-CHIT-01');
+      setActiveTab('trial');
+    } else if (stepIndex === 4) {
+      setSelectedAccountId('ACC-CHIT-01');
+      setActiveTab('trial');
+      const chitRoster = corroborations.find((c) => c.id === 'CORR-CHIT-ROSTER');
+      if (chitRoster && !chitRoster.currentlyVerified) {
+        handleToggleCorroboration('CORR-CHIT-ROSTER');
+      }
+    } else if (stepIndex === 5) {
+      setActiveTab('freeze');
+    }
+  };
+
   const tabs: Array<{ id: ActiveTab; label: string; icon: typeof ListChecks }> = [
     { id: 'queue', label: 'Alert Queue & Look-Alikes', icon: ListChecks },
     { id: 'trial', label: 'Case Trial Bench', icon: Gavel },
@@ -448,6 +478,19 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <GuidedDemoBar
+          activeStep={demoStep}
+          onStart={() => {
+            handleResetDemo();
+            applyGuidedDemoStep(0);
+          }}
+          onStepChange={applyGuidedDemoStep}
+          onReset={() => {
+            handleResetDemo();
+            applyGuidedDemoStep(0);
+          }}
+          onClose={() => setDemoStep(null)}
+        />
         <DatasetSwitcherBar
           activePack={activePack}
           onSelectBuiltinPack={handleSelectBuiltinPack}
