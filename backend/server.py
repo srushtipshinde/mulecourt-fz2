@@ -15,7 +15,8 @@ import math
 import mimetypes
 import os
 import threading
-from datetime import datetime
+import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -27,8 +28,10 @@ from mulecourt_engine.dataset import (
     get_core_demo_pack,
     load_organizer_payload,
 )
+from mulecourt_engine.storage import SQLiteStore
 
 BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = Path(os.environ.get("MULECOURT_DB_PATH", str(BASE_DIR / "data" / "mulecourt.db")))
 STATIC_CANDIDATES = [
     BASE_DIR / "static",
     BASE_DIR.parent / "frontend" / "dist",
@@ -127,14 +130,30 @@ class AppState:
             found = False
             for c in candidate["corroborations"]:
                 if c["id"] == corr_id:
-                    c["currentlyVerified"] = not c["currentlyVerified"]
+                    acct_id = c["accountId"]
+                    was_verified = bool(c["currentlyVerified"])
+                    c["currentlyVerified"] = not was_verified
                     found = True
                     break
             if not found:
                 raise KeyError(f"Corroboration '{corr_id}' not found.")
+            before_case = next((a for a in self.result["analyses"] if a["account"]["id"] == acct_id), None)
             result = analyze_pack(candidate)
+            after_case = next((a for a in result["analyses"] if a["account"]["id"] == acct_id), None)
             self.pack = candidate
             self.result = result
+            if before_case and after_case:
+                STORE.append_audit({
+                    "id": f"AUD-{int(time.time() * 1000)}-{corr_id}",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "accountId": acct_id,
+                    "corroborationId": corr_id,
+                    "action": "REVOKED" if was_verified else "VERIFIED",
+                    "beforeU": before_case["defence"]["unexplainedShare"],
+                    "afterU": after_case["defence"]["unexplainedShare"],
+                    "beforeVerdict": before_case["verdict"],
+                    "afterVerdict": after_case["verdict"],
+                })
             return self.payload()
 
     def snapshot_health(self) -> dict[str, Any]:
@@ -175,6 +194,7 @@ class AppState:
 
 
 STATE = AppState()
+STORE = SQLiteStore(DB_PATH)
 
 
 class MuleCourtHandler(BaseHTTPRequestHandler):
@@ -232,6 +252,12 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self._send_json(200, STATE.snapshot_freeze_plan())
         elif path == "/api/benchmarks":
             self._send_json(200, STATE.snapshot_benchmarks())
+        elif path == "/api/decisions":
+            self._send_json(200, {"decisions": STORE.list_decisions()})
+        elif path == "/api/audit-log":
+            self._send_json(200, {"auditLog": STORE.list_audit_log()})
+        elif path == "/api/export/records":
+            self._send_json(200, STORE.export_all())
         elif path.startswith("/api/case/"):
             aid = path.split("/api/case/", 1)[1]
             match = STATE.snapshot_case(aid)
@@ -319,6 +345,27 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
                 self._send_json(200, STATE.set_pack(pack))
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
+        elif path == "/api/decisions":
+            account_id = body.get("accountId")
+            disposition = body.get("disposition")
+            reviewer = body.get("reviewerName")
+            if not isinstance(account_id, str) or not account_id.strip():
+                self._send_json(400, {"error": "Field 'accountId' must be a non-empty string."})
+                return
+            if not isinstance(disposition, str) or not disposition.strip():
+                self._send_json(400, {"error": "Field 'disposition' must be a non-empty string."})
+                return
+            if not isinstance(reviewer, str) or not reviewer.strip():
+                self._send_json(400, {"error": "Field 'reviewerName' must be a non-empty string."})
+                return
+            saved = STORE.save_decision({
+                "accountId": account_id.strip(),
+                "disposition": disposition.strip(),
+                "analystNote": body.get("analystNote", "") if isinstance(body.get("analystNote", ""), str) else "",
+                "decidedAt": body.get("decidedAt") or datetime.now(timezone.utc).isoformat(),
+                "reviewerName": reviewer.strip(),
+            })
+            self._send_json(200, {"decision": saved})
         else:
             self._send_json(404, {"error": f"Unknown endpoint {path}"})
 

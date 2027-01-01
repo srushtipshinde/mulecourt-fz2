@@ -45,6 +45,7 @@ interface CaseTrialViewProps {
   onSaveDecision: (decision: InvestigatorDecision) => void;
   onRequestCrossBankSession: (accountId: string) => void;
   sessionRequestMessage?: string | null;
+  persistenceEnabled?: boolean;
 }
 
 interface ScoreGaugeProps {
@@ -110,6 +111,7 @@ export const CaseTrialView: React.FC<CaseTrialViewProps> = ({
   onSaveDecision,
   onRequestCrossBankSession,
   sessionRequestMessage,
+  persistenceEnabled = false,
 }) => {
   const [summaryLang, setSummaryLang] = useState<LanguageCode>('en');
   const [copied, setCopied] = useState(false);
@@ -1004,6 +1006,11 @@ export const CaseTrialView: React.FC<CaseTrialViewProps> = ({
               Export Case Dossier (.html)
             </button>
           </div>
+          {!persistenceEnabled && (
+            <p className="text-[11px] text-amber-300/90 bg-amber-950/20 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+              Standalone mode: nothing is saved after reloading or closing this page (run the Python server for SQLite persistence).
+            </p>
+          )}
         </div>
       </div>
     </div>
