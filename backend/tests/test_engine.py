@@ -324,6 +324,10 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
             self.assertEqual(by_id["M2"]["groundTruth"], "mule")
             self.assertEqual(by_id["C1"]["groundTruth"], "legit")
             summary = evaluate_paysim_csv(tmp_path, sample_size=100, seed=42, split_fraction=0.5)
+            ref = analyze_pack(pack)["benchmarkReport"]
+            self.assertEqual(summary["benchmarkReport"]["metrics"], ref["metrics"])
+            self.assertEqual(summary["benchmarkReport"]["trainCount"], ref["trainCount"])
+            self.assertEqual(summary["benchmarkReport"]["labeledCount"], ref["labeledCount"])
             md = format_markdown_report(summary)
             self.assertIn("Account label derivation rule", md)
             self.assertIn("cannot be evaluated on PaySim", md)
