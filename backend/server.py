@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import math
 import mimetypes
 import os
@@ -47,6 +48,23 @@ def resolve_static_dir() -> Path | None:
 
 MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MB request body limit
 VALID_PACK_IDS = {"demo-16", "scale-180-split"}
+DEFAULT_CORS_ORIGINS = "http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000"
+
+
+def get_allowed_cors_origins() -> list[str]:
+    raw = os.environ.get("MULECOURT_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
+    return [o.strip() for o in raw.split(",") if o.strip()]
+
+
+LOGGER = logging.getLogger("mulecourt.server")
+if not LOGGER.handlers:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+
+def _safe_log_path(path: str) -> str:
+    if path.startswith("/api/case/"):
+        return "/api/case/:id"
+    return path
 
 REQUIRED_BASELINE_FIELDS = (
     "avgDailyInflow",
@@ -198,14 +216,35 @@ STORE = SQLiteStore(DB_PATH)
 
 
 class MuleCourtHandler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        # Replaced by structured request logging without account IDs/data.
+        return
+
+    def _send_security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+
     def _send_cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
+        allowed = get_allowed_cors_origins()
+        origin = self.headers.get("Origin", "")
+        if "*" in allowed:
+            self.send_header("Access-Control-Allow-Origin", "*")
+        elif origin and origin in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
+    def _log_request(self, method: str, path: str, status: int, started_at: float) -> None:
+        dur_ms = (time.perf_counter() - started_at) * 1000.0
+        LOGGER.info("method=%s path=%s status=%d duration_ms=%.2f", method, _safe_log_path(path), status, dur_ms)
+
     def _send_json(self, code: int, data: Any) -> None:
+        self._last_status = code
         body = json.dumps(data).encode("utf-8")
         self.send_response(code)
+        self._send_security_headers()
         self._send_cors_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -230,7 +269,9 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         elif target.suffix == ".html":
             mime = "text/html; charset=utf-8"
         data = target.read_bytes()
+        self._last_status = 200
         self.send_response(200)
+        self._send_security_headers()
         self.send_header("Content-Type", mime or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -238,12 +279,28 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         return True
 
     def do_OPTIONS(self) -> None:
+        started = time.perf_counter()
+        path = urlparse(self.path).path
+        self._last_status = 204
         self.send_response(204)
+        self._send_security_headers()
         self._send_cors_headers()
         self.end_headers()
+        self._log_request("OPTIONS", path, 204, started)
 
     def do_GET(self) -> None:
+        started = time.perf_counter()
         path = urlparse(self.path).path
+        self._last_status = 500
+        try:
+            self._handle_get(path)
+        except Exception:
+            LOGGER.error("Unhandled GET error on path=%s", _safe_log_path(path))
+            self._send_json(500, {"error": "Internal server error."})
+        finally:
+            self._log_request("GET", path, self._last_status, started)
+
+    def _handle_get(self, path: str) -> None:
         if path == "/api/health":
             self._send_json(200, STATE.snapshot_health())
         elif path == "/api/analyze":
@@ -267,7 +324,9 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
                 self._send_json(200, match)
         elif path == "/api/export/graphml":
             xml = STATE.export_xml()
+            self._last_status = 200
             self.send_response(200)
+            self._send_security_headers()
             self._send_cors_headers()
             self.send_header("Content-Type", "application/xml; charset=utf-8")
             self.send_header("Content-Length", str(len(xml)))
@@ -280,7 +339,18 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": f"Unknown endpoint {path}"})
 
     def do_POST(self) -> None:
+        started = time.perf_counter()
         path = urlparse(self.path).path
+        self._last_status = 500
+        try:
+            self._handle_post(path)
+        except Exception:
+            LOGGER.error("Unhandled POST error on path=%s", _safe_log_path(path))
+            self._send_json(500, {"error": "Internal server error."})
+        finally:
+            self._log_request("POST", path, self._last_status, started)
+
+    def _handle_post(self, path: str) -> None:
         raw_len = self.headers.get("Content-Length")
         if raw_len is None or raw_len == "":
             length = 0

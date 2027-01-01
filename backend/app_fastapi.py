@@ -13,15 +13,29 @@ from mulecourt_engine.dataset import (
     get_core_demo_pack,
     load_organizer_payload,
 )
-from server import STATE, VALID_PACK_IDS
+from server import STATE, VALID_PACK_IDS, get_allowed_cors_origins
 
 app = FastAPI(title="MuleCourt FZ-2 API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_allowed_cors_origins(),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception):
+    return JSONResponse(status_code=500, content={"error": "Internal server error."})
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @app.exception_handler(RequestValidationError)
