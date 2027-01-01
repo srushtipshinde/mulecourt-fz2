@@ -1,9 +1,10 @@
 """Optional FastAPI entrypoint wrapping mulecourt_engine (uvicorn app_fastapi:app --reload)."""
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from mulecourt_engine.bench import export_graphml
@@ -12,7 +13,7 @@ from mulecourt_engine.dataset import (
     get_core_demo_pack,
     load_organizer_payload,
 )
-from server import STATE
+from server import STATE, VALID_PACK_IDS
 
 app = FastAPI(title="MuleCourt FZ-2 API", version="1.0.0")
 app.add_middleware(
@@ -21,6 +22,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=400,
+        content={"error": "Invalid JSON or request body.", "detail": str(exc.errors())},
+    )
+
+
+@app.middleware("http")
+async def validate_content_length(request: Request, call_next):
+    raw_len = request.headers.get("content-length")
+    if raw_len is not None and raw_len != "":
+        try:
+            if int(raw_len) < 0:
+                return JSONResponse(status_code=400, content={"error": "Invalid Content-Length header."})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"error": "Invalid Content-Length header."})
+    return await call_next(request)
 
 
 class PackReq(BaseModel):
@@ -56,17 +77,28 @@ def get_case(account_id: str):
 
 @app.post("/api/pack")
 def switch_pack(req: PackReq):
+    if not req.packId.strip():
+        raise HTTPException(status_code=400, detail="Field 'packId' must be a non-empty string.")
+    if req.packId not in VALID_PACK_IDS:
+        raise HTTPException(status_code=404, detail=f"Unknown packId '{req.packId}'.")
     pack = generate_scale_scenario_pack() if req.packId == "scale-180-split" else get_core_demo_pack()
     return STATE.set_pack(pack)
 
 
 @app.post("/api/appeal/toggle")
 def toggle_appeal(req: AppealToggleReq):
-    return STATE.toggle_corroboration(req.corroborationId)
+    try:
+        return STATE.toggle_corroboration(req.corroborationId)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'")) from exc
 
 
 @app.post("/api/upload")
 def upload(req: UploadReq):
+    if not req.content.strip():
+        raise HTTPException(status_code=400, detail="Field 'content' must be a non-empty string.")
     try:
         pack = load_organizer_payload(req.content, req.filename)
         return STATE.set_pack(pack)
