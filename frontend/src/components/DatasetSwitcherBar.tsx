@@ -12,7 +12,7 @@ import { DatasetPack } from '../types/mulecourt';
 interface DatasetSwitcherBarProps {
   activePack: DatasetPack;
   onSelectBuiltinPack: (packId: 'demo-16' | 'scale-180-split') => void;
-  onLoadCustomPack: (pack: DatasetPack) => void;
+  onLoadCustomPack: (pack: DatasetPack, rawFile?: { filename: string; content: string }) => void;
 }
 
 export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
@@ -30,7 +30,7 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
     try {
       const text = await file.text();
       const pack = loadOrganizerDataset(text, file.name);
-      onLoadCustomPack(pack);
+      onLoadCustomPack(pack, { filename: file.name, content: text });
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : 'Failed to parse uploaded file.'
