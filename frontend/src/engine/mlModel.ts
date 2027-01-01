@@ -89,7 +89,11 @@ export function trainRiskClassifier(
   sessions: SessionSignal[]
 ): TrainedRiskModel {
   const usable = trainAccounts.filter(
-    (a) => a.inDataset && a.id !== 'ACC-VICTIM-01' && !a.id.startsWith('SIM-VICTIM-')
+    (a) =>
+      a.inDataset &&
+      a.id !== 'ACC-VICTIM-01' &&
+      !a.id.startsWith('SIM-VICTIM-') &&
+      a.groundTruth !== 'unknown'
   );
   if (usable.length < 4) {
     return {

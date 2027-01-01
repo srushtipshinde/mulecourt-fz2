@@ -115,8 +115,12 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     const metrics = computeAblationBenchmarks(all);
     const rules = metrics[0];
     const muleCourt = metrics[2];
-    expect(muleCourt.falseAlertRate).toBeLessThan(rules.falseAlertRate);
-    expect(muleCourt.precision).toBeGreaterThanOrEqual(rules.precision);
+    expect(muleCourt.falseAlertRate).not.toBeNull();
+    expect(rules.falseAlertRate).not.toBeNull();
+    expect(muleCourt.precision).not.toBeNull();
+    expect(rules.precision).not.toBeNull();
+    expect(muleCourt.falseAlertRate!).toBeLessThan(rules.falseAlertRate!);
+    expect(muleCourt.precision!).toBeGreaterThanOrEqual(rules.precision!);
   });
 
   it('exports valid GraphML, GEXF, and JSON strings', () => {
@@ -170,7 +174,9 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     expect(report.testCount).toBeGreaterThan(50);
     const rules = report.metrics[0];
     const muleCourt = report.metrics[2];
-    expect(muleCourt.falseAlertRate).toBeLessThan(rules.falseAlertRate);
+    expect(muleCourt.falseAlertRate).not.toBeNull();
+    expect(rules.falseAlertRate).not.toBeNull();
+    expect(muleCourt.falseAlertRate!).toBeLessThan(rules.falseAlertRate!);
     expect(muleCourt.recall).toBeGreaterThanOrEqual(0.85);
   });
 
@@ -272,5 +278,42 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     }));
     const after = runWith(shuffled);
     expect(after).toEqual(baseline);
+  });
+
+  it('labels unlabelled one-purchase CSV with device_id as unknown and withholds accuracy metrics', () => {
+    const csv = [
+      'id,from,to,amount,timestamp,channel,is_complaint,device_id',
+      'T1,BUYER-1,SHOP-1,500,2026-12-15T12:00:00+05:30,UPI-Merchant,false,DEV-BUYER-1',
+    ].join('\n');
+    const pack = loadOrganizerDataset(csv, 'one-purchase.csv');
+    expect(pack.accounts.every((a) => a.groundTruth === 'unknown')).toBe(true);
+
+    const model = trainRiskClassifier(
+      pack.accounts,
+      pack.transactions,
+      pack.devices,
+      pack.sessions
+    );
+    expect(model.trainedOnSplit).toBe(false);
+    expect(model.trainSamples).toBe(0);
+
+    const analyses = pack.accounts.map((acc) =>
+      analyzeAccountCase(
+        acc,
+        pack.accounts,
+        pack.transactions,
+        pack.corroborations,
+        pack.devices,
+        pack.sessions,
+        model
+      )
+    );
+    const report = buildDatasetBenchmarkReport(analyses, pack.transactions, 1.0);
+    expect(report.labeledCount).toBe(0);
+    for (const m of report.metrics) {
+      expect(m.precision).toBeNull();
+      expect(m.recall).toBeNull();
+      expect(m.falseAlertRate).toBeNull();
+    }
   });
 });

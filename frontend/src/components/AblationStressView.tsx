@@ -51,7 +51,8 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
     },
   ];
 
-  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  const pct = (n: number | null) => (n === null ? '—' : `${Math.round(n * 100)}%`);
+  const barWidth = (n: number | null) => (n === null ? '0%' : `${Math.round(n * 100)}%`);
 
   return (
     <div className="space-y-6">
@@ -79,6 +80,12 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
             </span>
           </div>
         </div>
+
+        {report.labeledCount === 0 && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-4 py-3 text-xs text-amber-200 font-semibold">
+            No labels: accuracy not available — this dataset has no evaluation ground-truth labels, so precision, recall, and false-alert rate are withheld instead of reporting 100%.
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -116,7 +123,9 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
                   <td className="px-4 py-3 font-mono">
                     <span
                       className={
-                        m.falseAlertRate <= 0.15
+                        m.falseAlertRate === null
+                          ? 'text-slate-400'
+                          : m.falseAlertRate <= 0.15
                           ? 'text-emerald-300'
                           : 'text-rose-300'
                       }
@@ -134,7 +143,9 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
                     {m.avgAnalystChecks} checks
                   </td>
                   <td className="px-4 py-3 font-mono text-slate-400">
-                    {m.tp} / {m.fp} / {m.fn} / {m.tn}
+                    {report.labeledCount === 0
+                      ? '—'
+                      : `${m.tp} / ${m.fp} / ${m.fn} / ${m.tn}`}
                   </td>
                 </tr>
               ))}
@@ -158,7 +169,7 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
                 <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                   <div
                     className="h-full bg-emerald-500"
-                    style={{ width: pct(m.precision) }}
+                    style={{ width: barWidth(m.precision) }}
                   />
                 </div>
               </div>
@@ -170,7 +181,7 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
                 <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                   <div
                     className="h-full bg-sky-500"
-                    style={{ width: pct(m.recall) }}
+                    style={{ width: barWidth(m.recall) }}
                   />
                 </div>
               </div>
@@ -182,7 +193,7 @@ export const AblationStressView: React.FC<AblationStressViewProps> = ({
                 <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                   <div
                     className="h-full bg-rose-500"
-                    style={{ width: pct(m.falseAlertRate) }}
+                    style={{ width: barWidth(m.falseAlertRate) }}
                   />
                 </div>
               </div>
