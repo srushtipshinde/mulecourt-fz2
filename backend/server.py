@@ -391,6 +391,8 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"decisions": STORE.list_decisions()})
         elif path == "/api/audit-log":
             self._send_json(200, {"auditLog": STORE.list_audit_log()})
+        elif path == "/api/audit-log/verify":
+            self._send_json(200, STORE.verify_audit_chain())
         elif path == "/api/export/records":
             self._send_json(200, STORE.export_all())
         elif path.startswith("/api/case/"):
