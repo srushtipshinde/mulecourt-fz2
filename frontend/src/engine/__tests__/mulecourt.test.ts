@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import {
+  SYNTHETIC_ACCOUNTS,
+  SYNTHETIC_CORROBORATIONS,
+  SYNTHETIC_DEVICES,
+  SYNTHETIC_SESSIONS,
+  SYNTHETIC_TRANSACTIONS,
+} from '../../data/syntheticDataset';
+import { analyzeAccountCase } from '../bench';
+import { getSampleOrganizerCSV, loadOrganizerDataset } from '../csvLoader';
+import { generatePrintableCaseDossierHTML } from '../dossier';
+import { exportToGEXF, exportToGraphML, exportToJSON } from '../exporters';
+import { computeDynamicGraphLayout } from '../graphLayout';
+import { trainRiskClassifier } from '../mlModel';
+import {
+  buildDatasetBenchmarkReport,
+  computeAblationBenchmarks,
+  computeFreezePlan,
+  splitAnalysesByTime,
+} from '../planner';
+import { generateScaleScenarioPack } from '../scenarioGenerator';
+
+function analyzeAll(corrs = SYNTHETIC_CORROBORATIONS) {
+  return SYNTHETIC_ACCOUNTS.map((acc) =>
+    analyzeAccountCase(
+      acc,
+      SYNTHETIC_ACCOUNTS,
+      SYNTHETIC_TRANSACTIONS,
+      corrs,
+      SYNTHETIC_DEVICES,
+      SYNTHETIC_SESSIONS
+    )
+  );
+}
+
+describe('MuleCourt FZ-2 Core Engine', () => {
+  it('computes exact Tri-Accounting Certain Range and Pro-rata lien for ACC-MULE-B', () => {
+    const all = analyzeAll();
+    const muleB = all.find((a) => a.account.id === 'ACC-MULE-B')!;
+    expect(muleB.traceRange).not.toBeNull();
+    expect(muleB.traceRange!.certainRangeOnward).toEqual([40000, 50000]);
+    expect(muleB.traceRange!.certainRangeInAccount).toEqual([0, 10000]);
+    expect(muleB.traceRange!.suggestedLien).toBe(7143);
+  });
+
+  it('catches disguised camouflage mule (ACC-MULE-B) via anti-spoof guards', () => {
+    const all = analyzeAll();
+    const muleB = all.find((a) => a.account.id === 'ACC-MULE-B')!;
+    expect(muleB.verdict).toBe('Urgent review');
+    expect(muleB.defence.antiSpoofWarnings.length).toBeGreaterThan(0);
+    expect(muleB.defence.outcome).not.toBe('Supported');
+  });
+
+  it('clears genuine look-alike Kirana store (ACC-KIRANA-01)', () => {
+    const all = analyzeAll();
+    const kirana = all.find((a) => a.account.id === 'ACC-KIRANA-01')!;
+    expect(kirana.defence.outcome).toBe('Supported');
+    expect(kirana.defence.unexplainedShare).toBe(0);
+    expect(kirana.verdict).toBe('Clear');
+  });
+
+  it('protects innocent merchant paid by suspicious upstream (Guilt-by-Association Shield)', () => {
+    const all = analyzeAll();
+    const metro = all.find((a) => a.account.id === 'ACC-MERCH-INNOCENT')!;
+    expect(metro.defence.outcome).toBe('Supported');
+    expect(metro.verdict).toBe('Clear');
+  });
+
+  it('isolates mixed funds on Kavita Freelancer without letting clean money clear unexplained burst', () => {
+    const all = analyzeAll();
+    const kavita = all.find((a) => a.account.id === 'ACC-FREELANCE-01')!;
+    expect(kavita.defence.outcome).toBe('Partially supported');
+    expect(kavita.defence.supportedFlaggedValue).toBe(45000);
+    expect(kavita.defence.totalFlaggedValue).toBe(77000);
+    expect(kavita.defence.unexplainedShare).toBeCloseTo(32000 / 77000, 3);
+    expect(kavita.verdict).toBe('Review');
+  });
+
+  it('computes counterfactual One Question and flips Chit-Fund verdict on Appeal Replay', () => {
+    const beforeAll = analyzeAll();
+    const chitBefore = beforeAll.find((a) => a.account.id === 'ACC-CHIT-01')!;
+    expect(chitBefore.verdict).toBe('Review');
+    expect(chitBefore.oneQuestion.hasQuestion).toBe(true);
+    expect(chitBefore.oneQuestion.targetCorroborationId).toBe('CORR-CHIT-ROSTER');
+    expect(chitBefore.oneQuestion.ifTrueU).toBe(0);
+    expect(chitBefore.oneQuestion.ifTrueVerdict).toBe('Clear');
+
+    const updatedCorrs = SYNTHETIC_CORROBORATIONS.map((c) =>
+      c.id === 'CORR-CHIT-ROSTER' ? { ...c, currentlyVerified: true } : c
+    );
+    const afterAll = analyzeAll(updatedCorrs);
+    const chitAfter = afterAll.find((a) => a.account.id === 'ACC-CHIT-01')!;
+    expect(chitAfter.defence.unexplainedShare).toBe(0);
+    expect(chitAfter.verdict).toBe('Clear');
+  });
+
+  it('surfaces cross-bank data gap in bounded recursive trace', () => {
+    const all = analyzeAll();
+    const muleD1 = all.find((a) => a.account.id === 'ACC-MULE-D1')!;
+    expect(muleD1.recursiveTrace.dataGaps.length).toBeGreaterThan(0);
+    expect(
+      muleD1.recursiveTrace.hops.some((h) => h.crossBankGap && h.toId === 'EXT-BANK-GAP')
+    ).toBe(true);
+  });
+
+  it('saves innocent rupees in Collateral-Minimizing Freeze Plan vs Legacy Full Freeze', () => {
+    const all = analyzeAll();
+    const plan = computeFreezePlan(all);
+    expect(plan.precisionInnocentSaved).toBeGreaterThan(0);
+    expect(plan.precisionTotalLien).toBeLessThan(plan.legacyFullFreezeTotalLocked);
+  });
+
+  it('reduces false-alert rate in MuleCourt ablation stage vs Rules Baseline', () => {
+    const all = analyzeAll();
+    const metrics = computeAblationBenchmarks(all);
+    const rules = metrics[0];
+    const muleCourt = metrics[2];
+    expect(muleCourt.falseAlertRate).toBeLessThan(rules.falseAlertRate);
+    expect(muleCourt.precision).toBeGreaterThanOrEqual(rules.precision);
+  });
+
+  it('exports valid GraphML, GEXF, and JSON strings', () => {
+    const all = analyzeAll();
+    const gml = exportToGraphML(all, SYNTHETIC_TRANSACTIONS);
+    const gexf = exportToGEXF(all, SYNTHETIC_TRANSACTIONS);
+    const json = exportToJSON(all, SYNTHETIC_TRANSACTIONS);
+    expect(gml).toContain('<graphml');
+    expect(gexf).toContain('<gexf');
+    expect(JSON.parse(json).nodes.length).toBe(SYNTHETIC_ACCOUNTS.length);
+  });
+
+  it('generates 180-account time-split scenario pack, trains ML model, and cuts false alerts on holdout test split', () => {
+    const pack = generateScaleScenarioPack();
+    expect(pack.accounts.filter((a) => a.inDataset).length).toBeGreaterThanOrEqual(170);
+    expect(pack.isTimeSplit).toBe(true);
+
+    const trainAccts = splitAnalysesByTime(
+      pack.accounts.map((account) => ({ account })) as never[],
+      pack.transactions,
+      pack.splitTimestamp
+    ).trainAnalyses.map((x) => x.account);
+
+    const model = trainRiskClassifier(
+      trainAccts,
+      pack.transactions,
+      pack.devices,
+      pack.sessions
+    );
+    expect(model.trainedOnSplit).toBe(true);
+    expect(model.trainSamples).toBeGreaterThan(50);
+
+    const analyses = pack.accounts.map((acc) =>
+      analyzeAccountCase(
+        acc,
+        pack.accounts,
+        pack.transactions,
+        pack.corroborations,
+        pack.devices,
+        pack.sessions,
+        model
+      )
+    );
+    const report = buildDatasetBenchmarkReport(
+      analyses,
+      pack.transactions,
+      12.5,
+      pack.splitTimestamp
+    );
+    expect(report.trainCount).toBeGreaterThan(50);
+    expect(report.testCount).toBeGreaterThan(50);
+    const rules = report.metrics[0];
+    const muleCourt = report.metrics[2];
+    expect(muleCourt.falseAlertRate).toBeLessThan(rules.falseAlertRate);
+    expect(muleCourt.recall).toBeGreaterThanOrEqual(0.85);
+  });
+
+  it('loads organizer CSV transfers and computes dynamic graph layout', () => {
+    const csv = getSampleOrganizerCSV();
+    const pack = loadOrganizerDataset(csv, 'organizer-sample.csv');
+    expect(pack.transactions.length).toBe(9);
+    expect(pack.accounts.length).toBeGreaterThanOrEqual(6);
+
+    const analyses = pack.accounts.map((acc) =>
+      analyzeAccountCase(
+        acc,
+        pack.accounts,
+        pack.transactions,
+        pack.corroborations,
+        pack.devices,
+        pack.sessions
+      )
+    );
+    const layout = computeDynamicGraphLayout(
+      'MULE-RING-1',
+      analyses,
+      pack.transactions,
+      pack.devices,
+      true
+    );
+    expect(layout.nodes.length).toBeGreaterThanOrEqual(4);
+    expect(layout.edges.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('exports printable HTML Case Dossier with disposition and Certain Range', () => {
+    const all = analyzeAll();
+    const muleB = all.find((a) => a.account.id === 'ACC-MULE-B')!;
+    const html = generatePrintableCaseDossierHTML(
+      muleB,
+      {
+        accountId: 'ACC-MULE-B',
+        disposition: 'Place Precision Lien',
+        analystNote: 'Verified pro-rata hold Rs 7,143.',
+        decidedAt: '2026-12-31 18:35',
+        reviewerName: 'Analyst-01',
+      },
+      []
+    );
+    expect(html).toContain('MuleCourt Case Dossier');
+    expect(html).toContain('Place Precision Lien');
+    expect(html).toContain('7,143');
+  });
+});

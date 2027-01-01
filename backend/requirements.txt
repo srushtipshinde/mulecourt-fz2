@@ -1,0 +1,5 @@
+# Core backend runs with zero external packages using Python stdlib (`python server.py`).
+# Optional FastAPI ASGI runner (`uvicorn app_fastapi:app --reload`):
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.9.0
