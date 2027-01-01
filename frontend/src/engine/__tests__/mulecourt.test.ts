@@ -110,8 +110,16 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     expect(plan.hasEvaluationLabels).toBe(true);
     expect(plan.legacyInnocentLocked).not.toBeNull();
     expect(plan.precisionTotalLien).toBeLessThan(plan.legacyFullFreezeTotalLocked);
+    const byId = new Map(all.map((a) => [a.account.id, a]));
     for (const item of plan.items) {
       expect(item.fundsNotHeld).toBe(Math.max(0, item.fullFreezeLockup - item.precisionLien));
+      expect(item.precisionLien).toBeLessThanOrEqual(item.currentBalance);
+      const analysis = byId.get(item.accountId)!;
+      if (analysis.traceRange) {
+        expect(item.precisionLien).toBeLessThanOrEqual(analysis.traceRange.victimFundsIn);
+      } else {
+        expect(item.precisionLien).toBe(0);
+      }
     }
   });
 

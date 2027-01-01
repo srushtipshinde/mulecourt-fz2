@@ -72,19 +72,17 @@ export function computeFreezePlan(
         'en-IN'
       )} not held compared with full freeze.`;
     } else if (c.traceRange && c.traceRange.suggestedLien > 0) {
-      precisionLien = c.traceRange.suggestedLien;
+      const disputed = c.traceRange.victimFundsIn;
+      precisionLien = Math.max(0, Math.min(c.traceRange.suggestedLien, bal, disputed));
       rationale = `Pro-rata traced victim lien (Rs ${precisionLien.toLocaleString(
         'en-IN'
-      )} of Rs ${bal.toLocaleString('en-IN')} balance).`;
+      )} of Rs ${bal.toLocaleString('en-IN')} balance, capped at disputed Rs ${disputed.toLocaleString(
+        'en-IN'
+      )}).`;
     } else if (c.verdict === 'Urgent review' || c.verdict === 'Review') {
-      // Hold at most unexplained share of current balance
-      precisionLien = Math.min(
-        bal,
-        Math.round(bal * c.defence.unexplainedShare)
-      );
-      rationale = `Targeted unexplained-share hold (${Math.round(
-        c.defence.unexplainedShare * 100
-      )}% of balance) pending human review.`;
+      precisionLien = 0;
+      rationale =
+        'Hold Rs 0 until victim-complaint money is traced to this account.';
     }
 
     const victimCovered = isActuallyMuleOrMixed

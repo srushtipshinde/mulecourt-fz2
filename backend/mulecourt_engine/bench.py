@@ -131,11 +131,12 @@ def compute_freeze_plan(analyses: list[dict[str, Any]]) -> dict[str, Any]:
             lien = 0
             rat = f"Cleared / Watch by Defence; Rs {bal:,} not held."
         elif c["traceRange"] and c["traceRange"]["suggestedLien"] > 0:
-            lien = c["traceRange"]["suggestedLien"]
-            rat = f"Pro-rata traced lien (Rs {lien:,} of Rs {bal:,})."
+            disputed = c["traceRange"]["victimFundsIn"]
+            lien = max(0, min(c["traceRange"]["suggestedLien"], bal, disputed))
+            rat = f"Pro-rata traced lien (Rs {lien:,} of Rs {bal:,}, capped at disputed Rs {disputed:,})."
         else:
-            lien = min(bal, round(bal * c["defence"]["unexplainedShare"]))
-            rat = f"Targeted unexplained-share hold ({round(c['defence']['unexplainedShare']*100)}% of balance)."
+            lien = 0
+            rat = "Hold Rs 0 until victim-complaint money is traced to this account."
 
         not_held = max(0, full_lock - lien)
         prec_total += lien
