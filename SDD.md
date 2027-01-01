@@ -69,7 +69,7 @@ Also note: on the demo pack the model trains and scores on the same accounts, so
 | C07 | generators, new parity test                                | Same scale-pack results in both languages                                     | `test: enforce Python and TypeScript parity`              | [x]    |
 | C08 | `server.py`                                                | Size limit and lock added; shared state documented or split per session       | `fix: harden shared server state`                         | [x]    |
 | C09 | `package.json`, lock file                                  | `npm audit` has no critical items; tests and build pass                       | `chore: upgrade vulnerable dev tooling`                   | [x]    |
-| C10 | `.github/workflows/ci.yml`, `backend/tests/test_server.py` | CI runs both test suites and the build                                        | `ci: add tests and build workflow`                        | [ ]    |
+| C10 | `.github/workflows/ci.yml`, `backend/tests/test_server.py` | CI runs both test suites and the build                                        | `ci: add tests and build workflow`                        | [x]    |
 | C11 | READMEs                                                    | No local paths; legal claims sourced or removed                               | `docs: correct setup steps and claims`                    | [ ]    |
 
 C03 and C07 both edit the generators: finish C03 first, then make the two match.
