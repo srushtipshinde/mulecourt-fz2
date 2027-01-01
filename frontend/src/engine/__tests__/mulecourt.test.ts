@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import snap from '../../../../backend/tests/fixtures/scale_parity_snapshot.json';
 import {
   SYNTHETIC_ACCOUNTS,
   SYNTHETIC_CORROBORATIONS,
@@ -331,5 +332,80 @@ describe('MuleCourt FZ-2 Core Engine', () => {
       expect(m.recall).toBeNull();
       expect(m.falseAlertRate).toBeNull();
     }
+  });
+
+  it('matches Python scale-180 parity snapshot with zero differences and matching upload split', () => {
+    const pack = generateScaleScenarioPack(snap.seed);
+    const trainAccts = splitAnalysesByTime(
+      pack.accounts.map((account) => ({ account })) as never[],
+      pack.transactions,
+      pack.splitTimestamp
+    ).trainAnalyses.map((x) => x.account);
+    const model = trainRiskClassifier(
+      trainAccts,
+      pack.transactions,
+      pack.devices,
+      pack.sessions
+    );
+    const analyses = pack.accounts.map((acc) =>
+      analyzeAccountCase(
+        acc,
+        pack.accounts,
+        pack.transactions,
+        pack.corroborations,
+        pack.devices,
+        pack.sessions,
+        model
+      )
+    );
+    const actualAccounts: Record<string, unknown> = {};
+    for (const a of analyses) {
+      actualAccounts[a.account.id] = {
+        verdict: a.verdict,
+        riskScore: a.prosecutor.riskScore,
+        mlScore: a.prosecutor.mlScore,
+        unexplainedShare: Number(a.defence.unexplainedShare.toFixed(6)),
+      };
+    }
+    expect(actualAccounts).toEqual(snap.accounts);
+
+    const fp = computeFreezePlan(analyses);
+    expect({
+      legacyFullFreezeTotalLocked: fp.legacyFullFreezeTotalLocked,
+      legacyInnocentLocked: fp.legacyInnocentLocked,
+      precisionTotalLien: fp.precisionTotalLien,
+      precisionFundsNotHeld: fp.precisionFundsNotHeld,
+    }).toEqual(snap.freezePlan);
+
+    const report = buildDatasetBenchmarkReport(
+      analyses,
+      pack.transactions,
+      1.0,
+      pack.splitTimestamp
+    );
+    expect(
+      report.metrics.map((m) => ({
+        stageName: m.stageName,
+        tp: m.tp,
+        fp: m.fp,
+        fn: m.fn,
+        tn: m.tn,
+      }))
+    ).toEqual(snap.confusion);
+
+    // Upload parser parity: >=10 transfers triggers 60/40 time split; cross_bank_gap from column.
+    const rows = ['id,from,to,amount,timestamp,channel,cross_bank_gap'];
+    for (let i = 0; i < 10; i++) {
+      rows.push(
+        `T${i},A${i},B${i},100,2026-12-${String(1 + i).padStart(2, '0')}T10:00:00+05:30,UPI-P2P,${
+          i === 9 ? 'true' : 'false'
+        }`
+      );
+    }
+    const up = loadOrganizerDataset(rows.join('\n'), 'split.csv');
+    expect(up.isTimeSplit).toBe(true);
+    expect(up.splitTimestamp).toBe('2026-12-07T10:00:00+05:30');
+    expect(up.transactions[9].crossBankGap).toBe(true);
+    expect(up.transactions[0].crossBankGap).toBe(false);
   });
 });
