@@ -1,9 +1,14 @@
-import unittest
+import http.client
+import json
 import sys
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import server
 from mulecourt_engine.bench import analyze_pack, compute_bench_verdict, export_graphml
 from mulecourt_engine.dataset import (
     generate_scale_scenario_pack,
@@ -131,6 +136,66 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
             self.assertIsNone(m["precision"])
             self.assertIsNone(m["recall"])
             self.assertIsNone(m["falseAlertRate"])
+
+    def test_failed_upload_leaves_server_state_intact(self) -> None:
+        original_state = server.STATE
+        server.STATE = server.AppState()
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.MuleCourtHandler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            def post_json(path: str, payload: dict) -> tuple[int, dict]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request(
+                        "POST",
+                        path,
+                        body=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    resp = conn.getresponse()
+                    raw = resp.read().decode("utf-8")
+                    return resp.status, json.loads(raw)
+                finally:
+                    conn.close()
+
+            def get_json(path: str) -> tuple[int, dict]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("GET", path)
+                    resp = conn.getresponse()
+                    raw = resp.read().decode("utf-8")
+                    return resp.status, json.loads(raw)
+                finally:
+                    conn.close()
+
+            # Malformed account JSON (missing baseline & balances) must return 400
+            bad_pack = {
+                "accounts": [{"id": "BAD-1"}],
+                "transactions": [{"id": "TX-1", "from": "BAD-1", "to": "BAD-2", "amount": 100, "timestamp": "2026-12-15T10:00:00+05:30"}],
+            }
+            code, body = post_json("/api/upload", {"filename": "bad.json", "content": json.dumps(bad_pack)})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Old pack must still be active and fully working across health, analyze, and appeal toggle
+            h_code, health = get_json("/api/health")
+            self.assertEqual(h_code, 200)
+            self.assertEqual(health["pack"], "demo-16")
+
+            a_code, analyzed = get_json("/api/analyze")
+            self.assertEqual(a_code, 200)
+            self.assertEqual(analyzed["pack"]["id"], "demo-16")
+
+            t_code, toggled = post_json("/api/appeal/toggle", {"corroborationId": "CORR-CHIT-ROSTER"})
+            self.assertEqual(t_code, 200)
+            chit = next(a for a in toggled["analyses"] if a["account"]["id"] == "ACC-CHIT-01")
+            self.assertEqual(chit["verdict"], "Clear")
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            server.STATE = original_state
 
 
 if __name__ == "__main__":

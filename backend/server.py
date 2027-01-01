@@ -6,9 +6,12 @@ Serves:
 """
 from __future__ import annotations
 
+import copy
 import json
+import math
 import mimetypes
 import os
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -35,21 +38,86 @@ def resolve_static_dir() -> Path | None:
     return None
 
 
+REQUIRED_BASELINE_FIELDS = (
+    "avgDailyInflow",
+    "repeatPayerRatio",
+    "businessHourRatio",
+    "historicalActiveDays",
+    "dormantDaysBeforeSpike",
+)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def validate_pack(pack: dict[str, Any]) -> None:
+    """Validate required pack, account, and transaction fields before analysis."""
+    if not isinstance(pack, dict):
+        raise ValueError("Dataset pack must be a JSON object.")
+    for key in ("accounts", "transactions", "devices", "corroborations", "sessions"):
+        if key not in pack or not isinstance(pack[key], list):
+            raise ValueError(f"Dataset pack field '{key}' must be a list.")
+    if not pack["accounts"]:
+        raise ValueError("Dataset pack must contain at least one account.")
+    if not pack["transactions"]:
+        raise ValueError("Dataset pack must contain at least one transaction.")
+
+    for i, acc in enumerate(pack["accounts"]):
+        if not isinstance(acc, dict):
+            raise ValueError(f"accounts[{i}] must be an object.")
+        if not isinstance(acc.get("id"), str) or not acc["id"].strip():
+            raise ValueError(f"accounts[{i}] missing non-empty string 'id'.")
+        if not isinstance(acc.get("inDataset"), bool):
+            raise ValueError(f"accounts[{i}] ('{acc['id']}') missing boolean 'inDataset'.")
+        for num_key in ("openingBalance", "currentBalance"):
+            if not _is_number(acc.get(num_key)):
+                raise ValueError(f"accounts[{i}] ('{acc['id']}') missing numeric '{num_key}'.")
+        baseline = acc.get("baseline")
+        if not isinstance(baseline, dict):
+            raise ValueError(f"accounts[{i}] ('{acc['id']}') missing object 'baseline'.")
+        for b_key in REQUIRED_BASELINE_FIELDS:
+            if not _is_number(baseline.get(b_key)):
+                raise ValueError(f"accounts[{i}] ('{acc['id']}') missing numeric 'baseline.{b_key}'.")
+        if not isinstance(acc.get("claimedRole"), str):
+            raise ValueError(f"accounts[{i}] ('{acc['id']}') missing string 'claimedRole'.")
+        if not isinstance(acc.get("displayName"), str):
+            raise ValueError(f"accounts[{i}] ('{acc['id']}') missing string 'displayName'.")
+
+    for i, tx in enumerate(pack["transactions"]):
+        if not isinstance(tx, dict):
+            raise ValueError(f"transactions[{i}] must be an object.")
+        for str_key in ("id", "from", "to", "timestamp"):
+            if not isinstance(tx.get(str_key), str) or not tx[str_key].strip():
+                raise ValueError(f"transactions[{i}] missing non-empty string '{str_key}'.")
+        if not _is_number(tx.get("amount")) or tx["amount"] < 0:
+            raise ValueError(f"transactions[{i}] ('{tx['id']}') missing non-negative numeric 'amount'.")
+        try:
+            datetime.fromisoformat(tx["timestamp"])
+        except ValueError as exc:
+            raise ValueError(f"transactions[{i}] ('{tx['id']}') has invalid ISO timestamp '{tx['timestamp']}'.") from exc
+
+
 class AppState:
     def __init__(self) -> None:
         self.pack: dict[str, Any] = get_core_demo_pack()
         self.result: dict[str, Any] = analyze_pack(self.pack)
 
     def set_pack(self, pack: dict[str, Any]) -> dict[str, Any]:
+        validate_pack(pack)
+        result = analyze_pack(pack)
         self.pack = pack
-        self.result = analyze_pack(self.pack)
+        self.result = result
         return self.payload()
 
     def toggle_corroboration(self, corr_id: str) -> dict[str, Any]:
-        for c in self.pack["corroborations"]:
+        candidate = copy.deepcopy(self.pack)
+        for c in candidate["corroborations"]:
             if c["id"] == corr_id:
                 c["currentlyVerified"] = not c["currentlyVerified"]
-        self.result = analyze_pack(self.pack)
+        result = analyze_pack(candidate)
+        self.pack = candidate
+        self.result = result
         return self.payload()
 
     def payload(self) -> dict[str, Any]:
