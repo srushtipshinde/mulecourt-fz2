@@ -27,6 +27,9 @@ import {
 } from './data/syntheticDataset';
 import {
   checkBackendHealth,
+  fetchBackendAuditLog,
+  fetchBackendDecisions,
+  saveBackendDecision,
   switchBackendPack,
   toggleBackendAppeal,
   uploadToBackend,
@@ -160,6 +163,22 @@ export function App() {
     checkBackendHealth().then((res) => {
       if (active && res?.status === 'ok') {
         setBackendConnected(true);
+        fetchBackendDecisions()
+          .then((data) => {
+            if (!active || !Array.isArray(data?.decisions)) return;
+            const mapped: Record<string, InvestigatorDecision> = {};
+            for (const d of data.decisions as InvestigatorDecision[]) {
+              mapped[d.accountId] = d;
+            }
+            if (Object.keys(mapped).length > 0) setDecisions(mapped);
+          })
+          .catch(() => {});
+        fetchBackendAuditLog()
+          .then((data) => {
+            if (!active || !Array.isArray(data?.auditLog)) return;
+            if (data.auditLog.length > 0) setAuditLog(data.auditLog);
+          })
+          .catch(() => {});
       }
     });
     return () => {
@@ -354,6 +373,9 @@ export function App() {
 
   const handleSaveDecision = (decision: InvestigatorDecision) => {
     setDecisions((prev) => ({ ...prev, [decision.accountId]: decision }));
+    if (backendConnected) {
+      syncWithBackend(saveBackendDecision(decision));
+    }
   };
 
   const handleResetDemo = () => {
@@ -546,6 +568,7 @@ export function App() {
               onSaveDecision={handleSaveDecision}
               onRequestCrossBankSession={handleRequestCrossBankSession}
               sessionRequestMessage={sessionRequestMessage[selectedAccountId] ?? null}
+              persistenceEnabled={backendConnected}
             />
           )}
           {activeTab === 'graph' && (

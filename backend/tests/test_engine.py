@@ -374,6 +374,57 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         self.assertTrue(up["transactions"][9]["crossBankGap"])
         self.assertFalse(up["transactions"][0]["crossBankGap"])
 
+    def test_sqlite_persistence_survives_store_restart_and_exports(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = Path(tmpdir) / "test.db"
+            original_state = server.STATE
+            original_store = server.STORE
+            server.STORE = server.SQLiteStore(db_path)
+            server.STATE = server.AppState()
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.MuleCourtHandler)
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                def call(method: str, path: str, payload: dict | None = None) -> tuple[int, dict]:
+                    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                    try:
+                        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+                        headers = {"Content-Type": "application/json"} if body is not None else {}
+                        conn.request(method, path, body=body, headers=headers)
+                        resp = conn.getresponse()
+                        return resp.status, json.loads(resp.read().decode("utf-8"))
+                    finally:
+                        conn.close()
+
+                code, _ = call("POST", "/api/decisions", {
+                    "accountId": "ACC-CHIT-01",
+                    "disposition": "Approve Clear",
+                    "analystNote": "Roster verified",
+                    "reviewerName": "Analyst-Test",
+                })
+                self.assertEqual(code, 200)
+                code, _ = call("POST", "/api/appeal/toggle", {"corroborationId": "CORR-CHIT-ROSTER"})
+                self.assertEqual(code, 200)
+
+                # Simulate server restart by opening a fresh SQLiteStore on the same file
+                restarted = server.SQLiteStore(db_path)
+                exported = restarted.export_all()
+                self.assertEqual(len(exported["decisions"]), 1)
+                self.assertEqual(exported["decisions"][0]["accountId"], "ACC-CHIT-01")
+                self.assertEqual(exported["decisions"][0]["disposition"], "Approve Clear")
+                self.assertGreaterEqual(len(exported["auditLog"]), 1)
+                self.assertEqual(exported["auditLog"][0]["corroborationId"], "CORR-CHIT-ROSTER")
+
+                exp_code, exp_body = call("GET", "/api/export/records")
+                self.assertEqual(exp_code, 200)
+                self.assertEqual(len(exp_body["decisions"]), 1)
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                server.STATE = original_state
+                server.STORE = original_store
+
 
 if __name__ == "__main__":
     unittest.main()

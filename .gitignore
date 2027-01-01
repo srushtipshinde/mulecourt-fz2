@@ -12,6 +12,10 @@ __pycache__/
 .venv/
 venv/
 backend/static/
+backend/data/
+*.db
+*.sqlite3
+frontend/tsconfig.tsbuildinfo
 
 # Environment & secrets
 .env
