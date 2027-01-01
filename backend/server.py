@@ -1,5 +1,8 @@
 """Zero-dependency Python 3.14 HTTP JSON API + Production Static Server for MuleCourt FZ-2.
 
+NOTE (C08): Prototype state is shared in memory across all visitors and there is NO authentication.
+Do not expose this server with real personal or banking data.
+
 Serves:
   - /api/* endpoints for MuleCourt Prosecutor, Defence (U), Tri-Accounting, Appeal Replay & Exports
   - Built frontend SPA from ../frontend/dist (or ./static) for single-port production deployment
@@ -11,6 +14,7 @@ import json
 import math
 import mimetypes
 import os
+import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,6 +42,7 @@ def resolve_static_dir() -> Path | None:
     return None
 
 
+MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MB request body limit
 VALID_PACK_IDS = {"demo-16", "scale-180-split"}
 
 REQUIRED_BASELINE_FIELDS = (
@@ -102,46 +107,71 @@ def validate_pack(pack: dict[str, Any]) -> None:
 
 class AppState:
     def __init__(self) -> None:
+        self._lock = threading.RLock()
         self.pack: dict[str, Any] = get_core_demo_pack()
         self.result: dict[str, Any] = analyze_pack(self.pack)
 
     def set_pack(self, pack: dict[str, Any]) -> dict[str, Any]:
         validate_pack(pack)
         result = analyze_pack(pack)
-        self.pack = pack
-        self.result = result
-        return self.payload()
+        with self._lock:
+            self.pack = pack
+            self.result = result
+            return self.payload()
 
     def toggle_corroboration(self, corr_id: str) -> dict[str, Any]:
         if not isinstance(corr_id, str) or not corr_id.strip():
             raise ValueError("Field 'corroborationId' must be a non-empty string.")
-        candidate = copy.deepcopy(self.pack)
-        found = False
-        for c in candidate["corroborations"]:
-            if c["id"] == corr_id:
-                c["currentlyVerified"] = not c["currentlyVerified"]
-                found = True
-                break
-        if not found:
-            raise KeyError(f"Corroboration '{corr_id}' not found.")
-        result = analyze_pack(candidate)
-        self.pack = candidate
-        self.result = result
-        return self.payload()
+        with self._lock:
+            candidate = copy.deepcopy(self.pack)
+            found = False
+            for c in candidate["corroborations"]:
+                if c["id"] == corr_id:
+                    c["currentlyVerified"] = not c["currentlyVerified"]
+                    found = True
+                    break
+            if not found:
+                raise KeyError(f"Corroboration '{corr_id}' not found.")
+            result = analyze_pack(candidate)
+            self.pack = candidate
+            self.result = result
+            return self.payload()
+
+    def snapshot_health(self) -> dict[str, Any]:
+        with self._lock:
+            return {"status": "ok", "pack": self.pack["id"], "staticReady": resolve_static_dir() is not None}
+
+    def snapshot_freeze_plan(self) -> dict[str, Any]:
+        with self._lock:
+            return copy.deepcopy(self.result["freezePlan"])
+
+    def snapshot_benchmarks(self) -> dict[str, Any]:
+        with self._lock:
+            return copy.deepcopy(self.result["benchmarkReport"])
+
+    def snapshot_case(self, aid: str) -> dict[str, Any] | None:
+        with self._lock:
+            match = next((a for a in self.result["analyses"] if a["account"]["id"] == aid), None)
+            return copy.deepcopy(match) if match else None
+
+    def export_xml(self) -> bytes:
+        with self._lock:
+            return export_graphml(self.result["analyses"], self.pack["transactions"]).encode("utf-8")
 
     def payload(self) -> dict[str, Any]:
-        return {
-            "pack": {
-                "id": self.pack["id"],
-                "name": self.pack["name"],
-                "description": self.pack["description"],
-                "isTimeSplit": self.pack.get("isTimeSplit", False),
-                "splitTimestamp": self.pack.get("splitTimestamp"),
-                "accountsCount": len(self.pack["accounts"]),
-                "transactionsCount": len(self.pack["transactions"]),
-            },
-            **self.result,
-        }
+        with self._lock:
+            return {
+                "pack": {
+                    "id": self.pack["id"],
+                    "name": self.pack["name"],
+                    "description": self.pack["description"],
+                    "isTimeSplit": self.pack.get("isTimeSplit", False),
+                    "splitTimestamp": self.pack.get("splitTimestamp"),
+                    "accountsCount": len(self.pack["accounts"]),
+                    "transactionsCount": len(self.pack["transactions"]),
+                },
+                **copy.deepcopy(self.result),
+            }
 
 
 STATE = AppState()
@@ -167,10 +197,11 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         if not static_dir:
             return False
         rel = req_path.lstrip("/") or "index.html"
-        target = (static_dir / rel).resolve()
-        # Prevent path traversal outside static_dir
-        if not str(target).startswith(str(static_dir.resolve())) or not target.is_file():
-            target = static_dir / "index.html"
+        root = static_dir.resolve()
+        target = (root / rel).resolve()
+        # Prevent path traversal outside static_dir using Path.is_relative_to
+        if not target.is_relative_to(root) or not target.is_file():
+            target = root / "index.html"
         mime, _ = mimetypes.guess_type(str(target))
         if target.suffix == ".js":
             mime = "application/javascript; charset=utf-8"
@@ -194,22 +225,22 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = urlparse(self.path).path
         if path == "/api/health":
-            self._send_json(200, {"status": "ok", "pack": STATE.pack["id"], "staticReady": resolve_static_dir() is not None})
+            self._send_json(200, STATE.snapshot_health())
         elif path == "/api/analyze":
             self._send_json(200, STATE.payload())
         elif path == "/api/freeze-plan":
-            self._send_json(200, STATE.result["freezePlan"])
+            self._send_json(200, STATE.snapshot_freeze_plan())
         elif path == "/api/benchmarks":
-            self._send_json(200, STATE.result["benchmarkReport"])
+            self._send_json(200, STATE.snapshot_benchmarks())
         elif path.startswith("/api/case/"):
             aid = path.split("/api/case/", 1)[1]
-            match = next((a for a in STATE.result["analyses"] if a["account"]["id"] == aid), None)
+            match = STATE.snapshot_case(aid)
             if not match:
                 self._send_json(404, {"error": f"Account {aid} not found"})
             else:
                 self._send_json(200, match)
         elif path == "/api/export/graphml":
-            xml = export_graphml(STATE.result["analyses"], STATE.pack["transactions"]).encode("utf-8")
+            xml = STATE.export_xml()
             self.send_response(200)
             self._send_cors_headers()
             self.send_header("Content-Type", "application/xml; charset=utf-8")
@@ -235,6 +266,9 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
                 return
             if length < 0:
                 self._send_json(400, {"error": "Invalid Content-Length header."})
+                return
+            if length > MAX_BODY_BYTES:
+                self._send_json(413, {"error": "Request body exceeds 5 MB limit."})
                 return
 
         try:
