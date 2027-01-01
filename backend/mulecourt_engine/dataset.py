@@ -3,11 +3,31 @@ from __future__ import annotations
 import csv
 import io
 import json
-import random
+from datetime import datetime
 from typing import Any
 
 CITIES = ["Pune", "Delhi", "Jaipur", "Nagpur", "Bengaluru", "Noida", "Surat", "Kolkata"]
 BANKS = ["AXIS-SIM", "SBI-SIM", "HDFC-SIM", "ICICI-SIM"]
+
+
+def _imul32(a: int, b: int) -> int:
+    """Exact JS Math.imul(a, b) signed 32-bit multiply."""
+    res = (a * b) & 0xFFFFFFFF
+    return res - 0x100000000 if res & 0x80000000 else res
+
+
+class _Mulberry32:
+    """Exact Python port of frontend scenarioGenerator.ts mulberry32 PRNG."""
+
+    def __init__(self, seed: int) -> None:
+        self._a = seed & 0xFFFFFFFF
+
+    def random(self) -> float:
+        self._a = (self._a + 0x6D2B79F5) & 0xFFFFFFFF
+        a = self._a
+        t = _imul32(a ^ (a >> 15), 1 | a) & 0xFFFFFFFF
+        t = ((t + _imul32(t ^ (t >> 7), 61 | t)) ^ t) & 0xFFFFFFFF
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296.0
 
 
 def get_core_demo_pack() -> dict[str, Any]:
@@ -405,7 +425,7 @@ def get_core_demo_pack() -> dict[str, Any]:
 
 def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
     """Deterministic 180-account time-split scenario benchmark."""
-    rng = random.Random(seed)
+    rng = _Mulberry32(seed)
     accounts: list[dict[str, Any]] = []
     transactions: list[dict[str, Any]] = []
     devices: list[dict[str, Any]] = []
@@ -470,6 +490,20 @@ def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
         for frm, to, amt, hr, mn, ch, cmp, gap in edges:
             transactions.append({"id": f"SIM-TX-{tx_seq}", "from": frm, "to": to, "amount": amt, "timestamp": iso_at(day, hr, mn), "channel": ch, "note": "Ring transfer", "isComplaintLinked": cmp, "complaintId": f"NCRP-SIM-{100 + r}" if cmp else None, "crossBankGap": gap})
             tx_seq += 1
+
+        sessions.append({
+            "id": f"SIM-SES-{r + 1}",
+            "accountId": ring_members[2],
+            "txId": transactions[-4]["id"],
+            "ip": f"185.220.10{r}.22",
+            "ipGeoCity": "Proxy / Exit Node",
+            "isVpnOrProxy": True,
+            "deviceId": dev_id,
+            "gpsCity": None,
+            "sourceInstitution": f"{BANKS[(r + 2) % len(BANKS)]} (Sender Session)",
+            "timestamp": iso_at(day, 10, 26),
+            "provenanceNote": "Proxy IP shared across ring accounts; GPS unavailable.",
+        })
 
     for i in range(15):
         day = 1 + i if i < 8 else 10 + ((i - 8) % 5)
@@ -588,6 +622,14 @@ def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
     }
 
 
+def _compute_upload_time_split(txs: list[dict[str, Any]]) -> tuple[bool, str | None]:
+    if len(txs) < 10:
+        return False, None
+    sorted_tx = sorted(txs, key=lambda t: datetime.fromisoformat(t["timestamp"]).timestamp())
+    split_idx = int(len(sorted_tx) * 0.6)
+    return True, sorted_tx[split_idx]["timestamp"]
+
+
 def load_organizer_payload(raw_text: str, filename: str = "upload") -> dict[str, Any]:
     """Loads organizer JSON or CSV transfers into a DatasetPack dict."""
     stripped = raw_text.strip()
@@ -600,6 +642,7 @@ def load_organizer_payload(raw_text: str, filename: str = "upload") -> dict[str,
         sessions = [] if isinstance(data, list) else data.get("sessions", [])
         if not accounts:
             accounts = _synthesize_accounts(txs)
+        is_split, split_ts = _compute_upload_time_split(txs)
         return {
             "id": f"upload-{filename}",
             "name": f"Uploaded Graph: {filename}",
@@ -609,39 +652,41 @@ def load_organizer_payload(raw_text: str, filename: str = "upload") -> dict[str,
             "devices": devices,
             "corroborations": corrs,
             "sessions": sessions,
-            "isTimeSplit": False,
-            "splitTimestamp": None,
+            "isTimeSplit": is_split,
+            "splitTimestamp": split_ts,
         }
 
     reader = csv.DictReader(io.StringIO(stripped))
     txs: list[dict[str, Any]] = []
     dev_map: dict[str, set[str]] = {}
     for idx, row in enumerate(reader):
-        norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
-        frm = norm.get("from") or norm.get("sender") or norm.get("source") or f"SRC-{idx}"
-        to = norm.get("to") or norm.get("receiver") or norm.get("target") or f"DST-{idx}"
-        amt = float(norm.get("amount") or norm.get("amt") or 0)
-        ts = norm.get("timestamp") or norm.get("time") or f"2026-12-15T10:{idx % 59:02d}:00+05:30"
-        cmp = (norm.get("is_complaint") or norm.get("complaint") or "").lower() in {"1", "true", "yes"}
+        norm = {k.strip().lower().replace(" ", "_"): (v or "").strip() for k, v in row.items() if k}
+        frm = norm.get("from") or norm.get("sender") or norm.get("source") or norm.get("src") or norm.get("from_account") or f"SRC-{idx}"
+        to = norm.get("to") or norm.get("receiver") or norm.get("target") or norm.get("dst") or norm.get("to_account") or f"DST-{idx}"
+        amt = float(norm.get("amount") or norm.get("amt") or norm.get("value") or norm.get("inr") or 0)
+        ts = norm.get("timestamp") or norm.get("time") or norm.get("date") or norm.get("datetime") or f"2026-12-{1 + (idx % 15):02d}T{9 + (idx % 12):02d}:15:00+05:30"
+        cmp = (norm.get("is_complaint") or norm.get("iscomplaintlinked") or norm.get("complaint") or norm.get("is_fraud") or norm.get("fraud") or "").lower() in {"1", "true", "yes"}
+        gap = (norm.get("cross_bank_gap") or norm.get("crossbankgap") or norm.get("external") or "").lower() in {"1", "true"}
         dev = norm.get("device_id") or norm.get("device") or ""
         if dev:
             dev_map.setdefault(dev, set()).add(frm)
         txs.append({
-            "id": norm.get("id") or f"CSV-TX-{idx + 1}",
+            "id": norm.get("id") or norm.get("tx_id") or norm.get("txid") or f"CSV-TX-{idx + 1}",
             "from": frm,
             "to": to,
             "amount": amt,
             "timestamp": ts,
             "channel": norm.get("channel") or "UPI-P2P",
-            "note": norm.get("note") or "Uploaded transfer",
+            "note": norm.get("note") or norm.get("memo") or norm.get("remark") or "Uploaded transfer",
             "isComplaintLinked": cmp,
             "complaintId": f"CSV-CMP-{idx + 1}" if cmp else None,
-            "crossBankGap": "ext" in to.lower(),
+            "crossBankGap": gap,
         })
     if not txs:
         raise ValueError("No transfer rows found in uploaded CSV/JSON.")
     devices = [{"id": d, "label": f"Uploaded {d}", "os": "Android", "firstSeenDaysAgo": 30, "linkedAccountIds": sorted(accts), "note": "From CSV"} for d, accts in dev_map.items()]
     accounts = _synthesize_accounts(txs, dev_map)
+    is_split, split_ts = _compute_upload_time_split(txs)
     return {
         "id": f"csv-{filename}",
         "name": f"Uploaded CSV: {filename}",
@@ -651,8 +696,8 @@ def load_organizer_payload(raw_text: str, filename: str = "upload") -> dict[str,
         "devices": devices,
         "corroborations": [],
         "sessions": [],
-        "isTimeSplit": False,
-        "splitTimestamp": None,
+        "isTimeSplit": is_split,
+        "splitTimestamp": split_ts,
     }
 
 
@@ -663,6 +708,8 @@ def _synthesize_accounts(txs: list[dict[str, Any]], dev_map: dict[str, set[str]]
         inc = [t for t in txs if t["to"] == aid]
         out_tx = [t for t in txs if t["from"] == aid]
         has_cmp = any(t.get("isComplaintLinked") for t in inc)
+        unique_senders = len({t["from"] for t in inc})
+        repeat_ratio = max(0.1, 1.0 - unique_senders / len(inc)) if inc else 0.5
         devs = [d for d, s in (dev_map or {}).items() if aid in s]
         is_ext = "ext" in aid.lower()
         out.append({
@@ -673,7 +720,7 @@ def _synthesize_accounts(txs: list[dict[str, Any]], dev_map: dict[str, set[str]]
             "registeredCity": "Synthetic", "claimedRole": "Small Merchant" if any(t.get("channel") == "UPI-Merchant" for t in inc) else "Unknown",
             "groundTruth": "unknown", "scenarioTag": "Uploaded Organizer Account",
             "summaryContext": f"Auto-profiled from {len(inc)} incoming and {len(out_tx)} outgoing transfers.",
-            "baseline": {"avgDailyInflow": 1200, "avgTicketSize": 1000, "repeatPayerRatio": 0.2 if has_cmp else 0.7, "businessHourRatio": 0.7, "historicalActiveDays": 12 if has_cmp else 180, "dormantDaysBeforeSpike": 30 if has_cmp else 0},
+            "baseline": {"avgDailyInflow": 1200, "avgTicketSize": 1000, "repeatPayerRatio": repeat_ratio, "businessHourRatio": 0.7, "historicalActiveDays": 12 if has_cmp else 180, "dormantDaysBeforeSpike": 30 if has_cmp else 0},
             "deviceIds": devs, "ipAddresses": [],
         })
     return out

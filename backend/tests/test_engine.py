@@ -325,6 +325,50 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         finally:
             tmp_path.unlink(missing_ok=True)
 
+    def test_scale_pack_matches_shared_parity_snapshot_and_upload_split(self) -> None:
+        snap_path = Path(__file__).resolve().parent / "fixtures" / "scale_parity_snapshot.json"
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        pack = generate_scale_scenario_pack(snap["seed"])
+        res = analyze_pack(pack)
+
+        actual_accounts = {
+            a["account"]["id"]: {
+                "verdict": a["verdict"],
+                "riskScore": a["prosecutor"]["riskScore"],
+                "mlScore": a["prosecutor"]["mlScore"],
+                "unexplainedShare": round(a["defence"]["unexplainedShare"], 6),
+            }
+            for a in res["analyses"]
+        }
+        self.assertEqual(actual_accounts, snap["accounts"])
+        fp = res["freezePlan"]
+        self.assertEqual(
+            {
+                "legacyFullFreezeTotalLocked": fp["legacyFullFreezeTotalLocked"],
+                "legacyInnocentLocked": fp["legacyInnocentLocked"],
+                "precisionTotalLien": fp["precisionTotalLien"],
+                "precisionFundsNotHeld": fp["precisionFundsNotHeld"],
+            },
+            snap["freezePlan"],
+        )
+        self.assertEqual(
+            [
+                {"stageName": m["stageName"], "tp": m["tp"], "fp": m["fp"], "fn": m["fn"], "tn": m["tn"]}
+                for m in res["benchmarkReport"]["metrics"]
+            ],
+            snap["confusion"],
+        )
+
+        # Upload parser parity: >=10 transfers triggers 60/40 time split; cross_bank_gap comes from column.
+        rows = ["id,from,to,amount,timestamp,channel,cross_bank_gap"]
+        for i in range(10):
+            rows.append(f"T{i},A{i},B{i},100,2026-12-{1+i:02d}T10:00:00+05:30,UPI-P2P,{'true' if i == 9 else 'false'}")
+        up = load_organizer_payload("\n".join(rows), "split.csv")
+        self.assertTrue(up["isTimeSplit"])
+        self.assertEqual(up["splitTimestamp"], "2026-12-07T10:00:00+05:30")
+        self.assertTrue(up["transactions"][9]["crossBankGap"])
+        self.assertFalse(up["transactions"][0]["crossBankGap"])
+
 
 if __name__ == "__main__":
     unittest.main()

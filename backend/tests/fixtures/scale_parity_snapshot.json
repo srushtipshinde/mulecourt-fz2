@@ -1,0 +1,1114 @@
+{
+  "accounts": {
+    "SIM-CAMO-1": {
+      "mlScore": 90,
+      "riskScore": 96,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-10": {
+      "mlScore": 75,
+      "riskScore": 75,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-CAMO-11": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-12": {
+      "mlScore": 95,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-13": {
+      "mlScore": 92,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-14": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-15": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-2": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-3": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-4": {
+      "mlScore": 73,
+      "riskScore": 73,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-CAMO-5": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-6": {
+      "mlScore": 95,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-7": {
+      "mlScore": 91,
+      "riskScore": 97,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-8": {
+      "mlScore": 95,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-CAMO-9": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-EXT-GAP": {
+      "mlScore": 0,
+      "riskScore": 0,
+      "unexplainedShare": 1.0,
+      "verdict": "Watch"
+    },
+    "SIM-LEGIT-1": {
+      "mlScore": 30,
+      "riskScore": 36,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-10": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-100": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-101": {
+      "mlScore": 7,
+      "riskScore": 13,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-102": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-103": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-104": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-11": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-12": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-13": {
+      "mlScore": 12,
+      "riskScore": 18,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-14": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-15": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-16": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-17": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-18": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-19": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-2": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-20": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-21": {
+      "mlScore": 8,
+      "riskScore": 14,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-22": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-23": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-24": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-25": {
+      "mlScore": 9,
+      "riskScore": 15,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-26": {
+      "mlScore": 8,
+      "riskScore": 14,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-27": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-28": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-29": {
+      "mlScore": 14,
+      "riskScore": 20,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-3": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-30": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-31": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-32": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-33": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-34": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-35": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-36": {
+      "mlScore": 9,
+      "riskScore": 15,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-37": {
+      "mlScore": 9,
+      "riskScore": 15,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-38": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-39": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-4": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-40": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-41": {
+      "mlScore": 7,
+      "riskScore": 13,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-42": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-43": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-44": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-45": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-46": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-47": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-48": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-49": {
+      "mlScore": 10,
+      "riskScore": 16,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-5": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-50": {
+      "mlScore": 10,
+      "riskScore": 16,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-51": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-52": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-53": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-54": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-55": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-56": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-57": {
+      "mlScore": 9,
+      "riskScore": 15,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-58": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-59": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-6": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-60": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-61": {
+      "mlScore": 13,
+      "riskScore": 19,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-62": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-63": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-64": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-65": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-66": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-67": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-68": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-69": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-7": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-70": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-71": {
+      "mlScore": 8,
+      "riskScore": 14,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-72": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-73": {
+      "mlScore": 10,
+      "riskScore": 16,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-74": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-75": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-76": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-77": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-78": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-79": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-8": {
+      "mlScore": 7,
+      "riskScore": 13,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-80": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-81": {
+      "mlScore": 7,
+      "riskScore": 13,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-82": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-83": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-84": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-85": {
+      "mlScore": 19,
+      "riskScore": 25,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-86": {
+      "mlScore": 8,
+      "riskScore": 14,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-87": {
+      "mlScore": 2,
+      "riskScore": 8,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-88": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-89": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-9": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-90": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-91": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 1.0,
+      "verdict": "Review"
+    },
+    "SIM-LEGIT-92": {
+      "mlScore": 6,
+      "riskScore": 12,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-93": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-94": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-95": {
+      "mlScore": 3,
+      "riskScore": 9,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-96": {
+      "mlScore": 4,
+      "riskScore": 10,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-97": {
+      "mlScore": 10,
+      "riskScore": 16,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-98": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-LEGIT-99": {
+      "mlScore": 5,
+      "riskScore": 11,
+      "unexplainedShare": 0.0,
+      "verdict": "Clear"
+    },
+    "SIM-MIXED-1": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-10": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-11": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-12": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-13": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-14": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-15": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-2": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-3": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-4": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-5": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-6": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-7": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-8": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-MIXED-9": {
+      "mlScore": 96,
+      "riskScore": 98,
+      "unexplainedShare": 0.464286,
+      "verdict": "Review"
+    },
+    "SIM-RING-1-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-1-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-1-M3": {
+      "mlScore": 77,
+      "riskScore": 83,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-1-M4": {
+      "mlScore": 97,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-1-M5": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-2-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-2-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-2-M3": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-2-M4": {
+      "mlScore": 97,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-2-M5": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-3-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-3-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-3-M3": {
+      "mlScore": 74,
+      "riskScore": 80,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-3-M4": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-3-M5": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-4-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-4-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-4-M3": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-4-M4": {
+      "mlScore": 97,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-4-M5": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-5-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-5-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-5-M3": {
+      "mlScore": 75,
+      "riskScore": 81,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-5-M4": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-5-M5": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-6-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-6-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-6-M3": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-6-M4": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-6-M5": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-7-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-7-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-7-M3": {
+      "mlScore": 73,
+      "riskScore": 79,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-7-M4": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-7-M5": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-8-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-8-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-8-M3": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-8-M4": {
+      "mlScore": 97,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-8-M5": {
+      "mlScore": 94,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-9-M1": {
+      "mlScore": 98,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-9-M2": {
+      "mlScore": 99,
+      "riskScore": 99,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-9-M3": {
+      "mlScore": 75,
+      "riskScore": 81,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-9-M4": {
+      "mlScore": 97,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    },
+    "SIM-RING-9-M5": {
+      "mlScore": 93,
+      "riskScore": 98,
+      "unexplainedShare": 1.0,
+      "verdict": "Urgent review"
+    }
+  },
+  "confusion": [
+    {
+      "fn": 1,
+      "fp": 49,
+      "stageName": "1. Rules Baseline",
+      "tn": 0,
+      "tp": 33
+    },
+    {
+      "fn": 0,
+      "fp": 0,
+      "stageName": "2. Rules + Trained ML Model",
+      "tn": 49,
+      "tp": 34
+    },
+    {
+      "fn": 0,
+      "fp": 3,
+      "stageName": "3. MuleCourt (Prosecutor + Money Defence)",
+      "tn": 46,
+      "tp": 34
+    }
+  ],
+  "freezePlan": {
+    "legacyFullFreezeTotalLocked": 3046061,
+    "legacyInnocentLocked": 2853281,
+    "precisionFundsNotHeld": 2853281,
+    "precisionTotalLien": 192780
+  },
+  "seed": 202702
+}
