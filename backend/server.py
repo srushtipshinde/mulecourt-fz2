@@ -38,6 +38,8 @@ def resolve_static_dir() -> Path | None:
     return None
 
 
+VALID_PACK_IDS = {"demo-16", "scale-180-split"}
+
 REQUIRED_BASELINE_FIELDS = (
     "avgDailyInflow",
     "repeatPayerRatio",
@@ -111,10 +113,17 @@ class AppState:
         return self.payload()
 
     def toggle_corroboration(self, corr_id: str) -> dict[str, Any]:
+        if not isinstance(corr_id, str) or not corr_id.strip():
+            raise ValueError("Field 'corroborationId' must be a non-empty string.")
         candidate = copy.deepcopy(self.pack)
+        found = False
         for c in candidate["corroborations"]:
             if c["id"] == corr_id:
                 c["currentlyVerified"] = not c["currentlyVerified"]
+                found = True
+                break
+        if not found:
+            raise KeyError(f"Corroboration '{corr_id}' not found.")
         result = analyze_pack(candidate)
         self.pack = candidate
         self.result = result
@@ -215,20 +224,64 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
-        length = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
-        body = json.loads(raw)
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None or raw_len == "":
+            length = 0
+        else:
+            try:
+                length = int(raw_len)
+            except ValueError:
+                self._send_json(400, {"error": "Invalid Content-Length header."})
+                return
+            if length < 0:
+                self._send_json(400, {"error": "Invalid Content-Length header."})
+                return
+
+        try:
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+        except UnicodeDecodeError:
+            self._send_json(400, {"error": "Request body must be valid UTF-8."})
+            return
+
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Invalid JSON body."})
+            return
+
+        if not isinstance(body, dict):
+            self._send_json(400, {"error": "Request body must be a JSON object."})
+            return
 
         if path == "/api/pack":
             pid = body.get("packId", "demo-16")
+            if not isinstance(pid, str) or not pid.strip():
+                self._send_json(400, {"error": "Field 'packId' must be a non-empty string."})
+                return
+            if pid not in VALID_PACK_IDS:
+                self._send_json(404, {"error": f"Unknown packId '{pid}'."})
+                return
             pack = generate_scale_scenario_pack() if pid == "scale-180-split" else get_core_demo_pack()
             self._send_json(200, STATE.set_pack(pack))
         elif path == "/api/appeal/toggle":
-            cid = body.get("corroborationId", "")
-            self._send_json(200, STATE.toggle_corroboration(cid))
-        elif path == "/api/upload":
+            cid = body.get("corroborationId")
             try:
-                pack = load_organizer_payload(body.get("content", ""), body.get("filename", "upload.csv"))
+                self._send_json(200, STATE.toggle_corroboration(cid))
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+            except KeyError as exc:
+                self._send_json(404, {"error": str(exc).strip("'")})
+        elif path == "/api/upload":
+            content = body.get("content")
+            filename = body.get("filename", "upload.csv")
+            if not isinstance(content, str) or not content.strip():
+                self._send_json(400, {"error": "Field 'content' must be a non-empty string."})
+                return
+            if not isinstance(filename, str):
+                self._send_json(400, {"error": "Field 'filename' must be a string."})
+                return
+            try:
+                pack = load_organizer_payload(content, filename)
                 self._send_json(200, STATE.set_pack(pack))
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})

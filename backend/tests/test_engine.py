@@ -197,6 +197,86 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
             httpd.server_close()
             server.STATE = original_state
 
+    def test_request_validation_returns_400_and_404_json(self) -> None:
+        original_state = server.STATE
+        server.STATE = server.AppState()
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.MuleCourtHandler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            def raw_post(path: str, body: bytes, headers: dict[str, str]) -> tuple[int, dict]:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.putrequest("POST", path)
+                    for k, v in headers.items():
+                        conn.putheader(k, v)
+                    conn.endheaders()
+                    if body:
+                        conn.send(body)
+                    resp = conn.getresponse()
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+                finally:
+                    conn.close()
+
+            # Invalid JSON -> 400
+            code, body = raw_post("/api/pack", b"{not-json", {"Content-Type": "application/json", "Content-Length": "9"})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Non-object JSON body -> 400
+            arr = b"[1,2,3]"
+            code, body = raw_post("/api/pack", arr, {"Content-Type": "application/json", "Content-Length": str(len(arr))})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Bad Content-Length -> 400
+            code, body = raw_post("/api/pack", b"", {"Content-Type": "application/json", "Content-Length": "abc"})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            code, body = raw_post("/api/pack", b"", {"Content-Type": "application/json", "Content-Length": "-5"})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Unknown packId -> 404
+            bad_pack = json.dumps({"packId": "does-not-exist"}).encode("utf-8")
+            code, body = raw_post("/api/pack", bad_pack, {"Content-Type": "application/json", "Content-Length": str(len(bad_pack))})
+            self.assertEqual(code, 404)
+            self.assertIn("error", body)
+
+            # Unknown corroborationId -> 404
+            bad_corr = json.dumps({"corroborationId": "CORR-MISSING"}).encode("utf-8")
+            code, body = raw_post("/api/appeal/toggle", bad_corr, {"Content-Type": "application/json", "Content-Length": str(len(bad_corr))})
+            self.assertEqual(code, 404)
+            self.assertIn("error", body)
+
+            # Empty corroborationId -> 400
+            empty_corr = json.dumps({"corroborationId": ""}).encode("utf-8")
+            code, body = raw_post("/api/appeal/toggle", empty_corr, {"Content-Type": "application/json", "Content-Length": str(len(empty_corr))})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Empty upload content -> 400
+            empty_up = json.dumps({"filename": "x.csv", "content": ""}).encode("utf-8")
+            code, body = raw_post("/api/upload", empty_up, {"Content-Type": "application/json", "Content-Length": str(len(empty_up))})
+            self.assertEqual(code, 400)
+            self.assertIn("error", body)
+
+            # Server remains responsive
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.request("GET", "/api/health")
+                resp = conn.getresponse()
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(json.loads(resp.read().decode("utf-8"))["status"], "ok")
+            finally:
+                conn.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            server.STATE = original_state
+
 
 if __name__ == "__main__":
     unittest.main()
