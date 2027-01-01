@@ -4,12 +4,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mulecourt_engine.bench import analyze_pack, export_graphml
+from mulecourt_engine.bench import analyze_pack, compute_bench_verdict, export_graphml
 from mulecourt_engine.dataset import (
     generate_scale_scenario_pack,
     get_core_demo_pack,
     load_organizer_payload,
 )
+from mulecourt_engine.defence import evaluate_defence
+from mulecourt_engine.prosecutor import evaluate_prosecutor, train_risk_classifier
+from mulecourt_engine.tracer import run_recursive_trace, trace_account_range
 
 
 class TestMuleCourtPythonBackend(unittest.TestCase):
@@ -63,6 +66,52 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         res = analyze_pack(pack)
         self.assertEqual(len(pack["transactions"]), 2)
         self.assertTrue(any(a["account"]["id"] == "MULE-1" for a in res["analyses"]))
+
+    def test_shuffling_ground_truth_does_not_change_decisions_traces_or_liens(self) -> None:
+        pack = get_core_demo_pack()
+        # Add an onward transfer from ACC-MERCH-INNOCENT so innocent_recipient label leak would show up.
+        txs = [
+            *pack["transactions"],
+            {
+                "id": "TX-METRO-OUT-LEAKCHECK",
+                "from": "ACC-MERCH-INNOCENT",
+                "to": "ACC-MULE-D1",
+                "amount": 5000,
+                "timestamp": "2026-12-15T11:45:00+05:30",
+                "channel": "IMPS",
+                "note": "Synthetic onward hop for label-leak test",
+                "isComplaintLinked": False,
+            },
+        ]
+        # Train before shuffling groundTruth (supervised training legitimately reads labels).
+        model = train_risk_classifier(pack["accounts"], txs, pack["devices"], pack["sessions"])
+
+        def run_with_accounts(accounts):
+            out = {}
+            for acc in accounts:
+                pros = evaluate_prosecutor(acc, txs, pack["devices"], pack["sessions"], model)
+                defn = evaluate_defence(acc, txs, pack["corroborations"], pack["devices"])
+                tr = trace_account_range(acc, accounts, txs)
+                rec = run_recursive_trace(acc["id"], accounts, txs, pack["devices"])
+                verdict, _ = compute_bench_verdict(pros, defn)
+                out[acc["id"]] = (
+                    verdict,
+                    pros["riskScore"],
+                    defn["unexplainedShare"],
+                    tr["suggestedLien"] if tr else 0,
+                    tr["certainRangeOnward"] if tr else None,
+                    [(h["txId"], h["fromId"], h["toId"], h["amount"]) for h in rec["hops"]],
+                )
+            return out
+
+        baseline = run_with_accounts(pack["accounts"])
+        rotated_labels = [a["groundTruth"] for a in pack["accounts"]]
+        rotated_labels = rotated_labels[1:] + rotated_labels[:1]
+        shuffled_accounts = [
+            {**a, "groundTruth": rotated_labels[i]} for i, a in enumerate(pack["accounts"])
+        ]
+        after = run_with_accounts(shuffled_accounts)
+        self.assertEqual(baseline, after)
 
 
 if __name__ == "__main__":

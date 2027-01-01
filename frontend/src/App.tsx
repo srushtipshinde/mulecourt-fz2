@@ -47,6 +47,73 @@ import {
 
 type ActiveTab = 'queue' | 'trial' | 'graph' | 'freeze' | 'ablation';
 
+// Fixed, label-independent simulated cross-bank session fixtures (never derived from groundTruth).
+const SIMULATED_CROSS_BANK_SESSION_FIXTURES: Record<
+  string,
+  Omit<SessionSignal, 'id' | 'accountId' | 'txId' | 'timestamp'>
+> = {
+  'ACC-MULE-D1': {
+    ip: '185.220.101.44',
+    ipGeoCity: 'Proxy / Exit Node (simulated)',
+    isVpnOrProxy: true,
+    deviceId: 'DEV-MULE-103',
+    gpsCity: null,
+    sourceInstitution: 'SBI-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: VPN/proxy exit IP with unavailable GPS (supporting signal only).',
+  },
+  'ACC-MULE-E1': {
+    ip: '103.88.45.201',
+    ipGeoCity: 'Delhi NCR (Carrier NAT, simulated)',
+    isVpnOrProxy: false,
+    deviceId: 'DEV-MULE-103',
+    gpsCity: 'Nuh',
+    sourceInstitution: 'SBI-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: carrier-NAT IP and Nuh GPS (supporting signal only).',
+  },
+  'ACC-KIRANA-01': {
+    ip: '49.35.91.12',
+    ipGeoCity: 'Nagpur (simulated)',
+    isVpnOrProxy: false,
+    deviceId: 'DEV-KIRANA-01',
+    gpsCity: 'Nagpur',
+    sourceInstitution: 'AXIS-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: local ISP and GPS match registered city.',
+  },
+  'ACC-FREELANCE-01': {
+    ip: '49.207.18.63',
+    ipGeoCity: 'Bengaluru (simulated)',
+    isVpnOrProxy: false,
+    deviceId: 'DEV-KAVITA-01',
+    gpsCity: 'Bengaluru',
+    sourceInstitution: 'ICICI-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: local ISP and GPS match registered city.',
+  },
+  'ACC-MERCH-INNOCENT': {
+    ip: '122.176.84.19',
+    ipGeoCity: 'Delhi (simulated)',
+    isVpnOrProxy: false,
+    deviceId: 'DEV-METRO-POS',
+    gpsCity: 'Delhi',
+    sourceInstitution: 'HDFC-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: store POS ISP and GPS match registered city.',
+  },
+  'ACC-RENT-01': {
+    ip: '106.210.77.9',
+    ipGeoCity: 'Pune (simulated)',
+    isVpnOrProxy: false,
+    deviceId: 'DEV-RENT-01',
+    gpsCity: 'Pune',
+    sourceInstitution: 'SBI-SIM (simulated cross-bank fixture)',
+    provenanceNote:
+      'Simulated cross-bank fixture: local ISP and GPS match registered city.',
+  },
+};
+
 function buildDefaultDemoPack(): DatasetPack {
   return {
     id: 'demo-16',
@@ -80,6 +147,9 @@ export function App() {
   );
   const [showGroundTruth, setShowGroundTruth] = useState(false);
   const [backendConnected, setBackendConnected] = useState(false);
+  const [sessionRequestMessage, setSessionRequestMessage] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     let active = true;
@@ -151,6 +221,7 @@ export function App() {
     setSessions(pack.sessions.map((s) => ({ ...s })));
     setAuditLog([]);
     setDecisions({});
+    setSessionRequestMessage({});
     const firstCandidate =
       pack.accounts.find((a) => a.id === 'ACC-CHIT-01')?.id ??
       pack.accounts.find(
@@ -232,7 +303,20 @@ export function App() {
     );
     if (alreadyAdded) return;
 
-    const isMule = acct.groundTruth === 'mule';
+    const fixture = SIMULATED_CROSS_BANK_SESSION_FIXTURES[accountId];
+    if (!fixture) {
+      setSessionRequestMessage((prev) => ({
+        ...prev,
+        [accountId]: 'No session data available for this account (simulated cross-bank boundary).',
+      }));
+      return;
+    }
+
+    setSessionRequestMessage((prev) => {
+      const next = { ...prev };
+      delete next[accountId];
+      return next;
+    });
     setSessions((prev) => [
       ...prev,
       {
@@ -242,16 +326,8 @@ export function App() {
           activePack.transactions.find(
             (t) => t.from === accountId || t.to === accountId
           )?.id ?? 'TX-REQ',
-        ip: isMule ? '185.220.101.44' : '106.210.44.95',
-        ipGeoCity: isMule ? 'Proxy / Exit Node (Simulated)' : acct.registeredCity,
-        isVpnOrProxy: isMule,
-        deviceId: acct.deviceIds[0] ?? 'DEV-SUBPOENA-SIM',
-        gpsCity: isMule ? null : acct.registeredCity,
-        sourceInstitution: `${acct.bank} (Authorised Cross-Bank Request SIM)`,
         timestamp: new Date().toISOString(),
-        provenanceNote: isMule
-          ? 'Authorised session fetch shows commercial VPN exit node & missing GPS (supporting signal only).'
-          : 'Authorised session fetch confirms local ISP matching registered city.',
+        ...fixture,
       },
     ]);
   };
@@ -265,6 +341,7 @@ export function App() {
     setSessions(activePack.sessions.map((s) => ({ ...s })));
     setAuditLog([]);
     setDecisions({});
+    setSessionRequestMessage({});
     if (backendConnected && (activePack.id === 'demo-16' || activePack.id === 'scale-180-split')) {
       switchBackendPack(activePack.id).catch(() => {});
     }
@@ -399,6 +476,7 @@ export function App() {
               decisions={decisions}
               onSaveDecision={handleSaveDecision}
               onRequestCrossBankSession={handleRequestCrossBankSession}
+              sessionRequestMessage={sessionRequestMessage[selectedAccountId] ?? null}
             />
           )}
           {activeTab === 'graph' && (

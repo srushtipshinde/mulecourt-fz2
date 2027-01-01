@@ -219,4 +219,58 @@ describe('MuleCourt FZ-2 Core Engine', () => {
     expect(html).toContain('Place Precision Lien');
     expect(html).toContain('7,143');
   });
+
+  it('keeps verdicts, traces, and liens unchanged when groundTruth labels are shuffled after training', () => {
+    const txs = [
+      ...SYNTHETIC_TRANSACTIONS,
+      {
+        id: 'TX-METRO-OUT-LEAKCHECK',
+        from: 'ACC-MERCH-INNOCENT',
+        to: 'ACC-MULE-D1',
+        amount: 5000,
+        timestamp: '2026-12-15T11:45:00+05:30',
+        channel: 'IMPS' as const,
+        note: 'Synthetic onward hop for label-leak test',
+        isComplaintLinked: false,
+      },
+    ];
+    // Train before shuffling groundTruth (training legitimately uses labels).
+    const model = trainRiskClassifier(
+      SYNTHETIC_ACCOUNTS,
+      txs,
+      SYNTHETIC_DEVICES,
+      SYNTHETIC_SESSIONS
+    );
+
+    const runWith = (accounts: typeof SYNTHETIC_ACCOUNTS) =>
+      accounts.map((acc) => {
+        const res = analyzeAccountCase(
+          acc,
+          accounts,
+          txs,
+          SYNTHETIC_CORROBORATIONS,
+          SYNTHETIC_DEVICES,
+          SYNTHETIC_SESSIONS,
+          model
+        );
+        return {
+          id: acc.id,
+          verdict: res.verdict,
+          riskScore: res.prosecutor.riskScore,
+          unexplainedShare: res.defence.unexplainedShare,
+          suggestedLien: res.traceRange?.suggestedLien ?? 0,
+          certainRangeOnward: res.traceRange?.certainRangeOnward ?? null,
+          hops: res.recursiveTrace.hops.map((h) => [h.txId, h.fromId, h.toId, h.amount]),
+        };
+      });
+
+    const baseline = runWith(SYNTHETIC_ACCOUNTS);
+    const shuffled = SYNTHETIC_ACCOUNTS.map((acc, i) => ({
+      ...acc,
+      groundTruth:
+        SYNTHETIC_ACCOUNTS[(i + 1) % SYNTHETIC_ACCOUNTS.length].groundTruth,
+    }));
+    const after = runWith(shuffled);
+    expect(after).toEqual(baseline);
+  });
 });
