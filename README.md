@@ -4,6 +4,18 @@
 
 This package separates the **Python Backend** (`backend/`) and the **React + TypeScript Frontend** (`frontend/`) cleanly, while supporting **single-port production deployment** (`backend/server.py` serving both `/api/*` and the built `frontend/dist/` SPA) as well as Docker, Render, and Netlify.
 
+## Measured Synthetic Benchmark (180-Account Time-Split, C03)
+
+On the seeded 180-account time-split simulation (96 train / 83 holdout test accounts; identical results on seeds `202702` and `202799`, with overlapping short history, dormancy bursts, shared devices, and repeat-payer camouflage mules — **not real Indian UPI data**):
+
+| Stage | Precision | Recall | False-Alert Rate | Review Workload | TP / FP / FN / TN |
+|---|---:|---:|---:|---:|---|
+| 1. Rules Baseline | 40.2% | 97.1% | 100.0% | 98.8% | 33 / 49 / 1 / 0 |
+| 2. Rules + Trained ML Model | 100.0% | 100.0% | 0.0% | 41.0% | 34 / 0 / 0 / 49 |
+| 3. MuleCourt (Prosecutor + Money Defence) | 91.9% | 100.0% | 6.1% | 44.6% | 34 / 3 / 0 / 46 |
+
+- **Honest note:** The ML-only stage has 0 false alerts here while MuleCourt has 3 (the 3 honest accounts in the test split whose corroboration record is left pending for the "One Question" workflow). The rules baseline flags all 49 honest accounts because their template triggers both rapid pass-through (`11m`) and high fan-in (`5` senders). Real-world performance on uncurated bank traffic has not yet been measured (`backend/eval/paysim.py` is ready for local PaySim runs).
+
 ## Quick Start
 
 ### Option 1: Production Single-Server Deployment (Python + Built UI)

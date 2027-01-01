@@ -21,6 +21,6 @@ Backup if the network or server fails: open `frontend/MuleCourt.html` (rebuild f
 | Question | Honest answer |
 |---|---|
 | Is the data real? | No. Synthetic, plus PaySim only after C12 |
-| Does it beat a plain ML model? | Not on the current synthetic set: ML has 0 false alerts, MuleCourt 3. Update after C03 |
+| Does it beat a plain ML model? | Not on the current synthetic set (seeds `202702` and `202799`): ML has 0 false alerts (`34/0/0/49`), MuleCourt has 3 (`34/3/0/46`, the 3 honest test accounts with pending corroboration), Rules has 49 (`33/49/1/0`). |
 | What does it add? | Explanations, proof handling, money tracing and proportional holds |
 | What is missing for production? | See `04-security-privacy.md` |

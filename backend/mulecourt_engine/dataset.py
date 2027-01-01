@@ -432,16 +432,25 @@ def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
             aid = f"SIM-RING-{r + 1}-M{m + 1}"
             ring_members.append(aid)
             camo = m == 2
+            camo_est = camo and r % 2 == 0
             accounts.append({
                 "id": aid, "handle": f"ring{r + 1}.node{m + 1}@okaxis",
                 "displayName": f"Ring-{r + 1} {'Traders (Camouflage)' if camo else f'Node-{m + 1}'}",
                 "bank": BANKS[(r + m) % len(BANKS)], "inDataset": True,
-                "accountAgeDays": 40 + int(rng.random() * 80), "openingBalance": 1000 + int(rng.random() * 4000),
+                "accountAgeDays": (180 + int(rng.random() * 120)) if camo_est else (40 + int(rng.random() * 80)),
+                "openingBalance": 1000 + int(rng.random() * 4000),
                 "currentBalance": 1500 + int(rng.random() * 8000), "registeredCity": CITIES[(r + m) % len(CITIES)],
                 "claimedRole": "Small Merchant" if camo else "Unknown", "groundTruth": "mule",
                 "scenarioTag": "Generated Scenario: Multi-Hop Mule Ring",
                 "summaryContext": f"Part of 5-node mule ring #{r + 1} on Day {day}.",
-                "baseline": {"avgDailyInflow": 1400 if camo else 220, "avgTicketSize": 500, "repeatPayerRatio": 0.42 if camo else 0.1 + rng.random() * 0.12, "businessHourRatio": 0.72 if camo else 0.25, "historicalActiveDays": 18 if camo else 7, "dormantDaysBeforeSpike": 26 + int(rng.random() * 60)},
+                "baseline": {
+                    "avgDailyInflow": 1400 if camo else 220,
+                    "avgTicketSize": 500,
+                    "repeatPayerRatio": (0.62 + rng.random() * 0.14) if camo_est else (0.42 if camo else 0.1 + rng.random() * 0.12),
+                    "businessHourRatio": (0.8 + rng.random() * 0.1) if camo_est else (0.72 if camo else 0.25),
+                    "historicalActiveDays": (120 + int(rng.random() * 90)) if camo_est else (18 if camo else 7),
+                    "dormantDaysBeforeSpike": int(rng.random() * 10) if camo_est else (26 + int(rng.random() * 60)),
+                },
                 "deviceIds": [dev_id], "ipAddresses": [f"185.220.10{r}.{20 + m}"],
             })
         devices.append({"id": dev_id, "label": f"Shared Ring Phone #{r + 1}", "os": "Android 13", "firstSeenDaysAgo": 25, "linkedAccountIds": ring_members, "note": f"Shared across Ring #{r + 1}."})
@@ -465,13 +474,22 @@ def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
     for i in range(15):
         day = 1 + i if i < 8 else 10 + ((i - 8) % 5)
         aid = f"SIM-CAMO-{i + 1}"
+        mimics_est = i % 3 == 0
         accounts.append({
             "id": aid, "handle": f"camo.biz{i + 1}@oksbi", "displayName": f"QuickMart Camouflage #{i + 1}",
-            "bank": BANKS[i % len(BANKS)], "inDataset": True, "accountAgeDays": 45 + int(rng.random() * 60),
+            "bank": BANKS[i % len(BANKS)], "inDataset": True,
+            "accountAgeDays": (180 + int(rng.random() * 140)) if mimics_est else (45 + int(rng.random() * 60)),
             "openingBalance": 4000, "currentBalance": 3200 + int(rng.random() * 4000), "registeredCity": CITIES[i % len(CITIES)],
             "claimedRole": "Small Merchant", "groundTruth": "mule", "scenarioTag": "Generated Scenario: Camouflage Mule",
             "summaryContext": "Short-history merchant camouflage receiving midnight stranger fan-in.",
-            "baseline": {"avgDailyInflow": 900, "avgTicketSize": 1200, "repeatPayerRatio": 0.22 + rng.random() * 0.15, "businessHourRatio": 0.35, "historicalActiveDays": 14, "dormantDaysBeforeSpike": 30},
+            "baseline": {
+                "avgDailyInflow": 2200 if mimics_est else 900,
+                "avgTicketSize": 1200,
+                "repeatPayerRatio": (0.68 + rng.random() * 0.14) if mimics_est else (0.22 + rng.random() * 0.15),
+                "businessHourRatio": (0.78 + rng.random() * 0.1) if mimics_est else 0.35,
+                "historicalActiveDays": (140 + int(rng.random() * 120)) if mimics_est else 14,
+                "dormantDaysBeforeSpike": 0 if mimics_est else 30,
+            },
             "deviceIds": [f"SIM-DEV-CAMO-{i + 1}"], "ipAddresses": [f"103.88.12.{30 + i}"],
         })
         for k in range(4):
@@ -517,15 +535,37 @@ def generate_scale_scenario_pack(seed: int = 202702) -> dict[str, Any]:
         aid = f"SIM-LEGIT-{i + 1}"
         cid = f"SIM-CORR-LEG-{i + 1}"
         pending = i % 15 == 0
+        short_hist = i % 4 == 0
+        bursty_dormant = i % 5 == 0
+        shares_dev = (i % 12 == 0) or (i % 12 == 1)
+        low_repeat = i % 7 == 0
+        dev_id = f"SIM-DEV-LEG-SHARED-{i // 12}" if shares_dev else f"SIM-DEV-LEG-{i + 1}"
+        if shares_dev and i % 12 == 1:
+            devices.append({
+                "id": dev_id,
+                "label": f"Shared Family / Shop Tablet #{(i // 12) + 1}",
+                "os": "Android 14",
+                "firstSeenDaysAgo": 280,
+                "linkedAccountIds": [f"SIM-LEGIT-{i}", aid],
+                "note": "Legitimate household / shop tablet shared between two honest accounts.",
+            })
         accounts.append({
             "id": aid, "handle": f"honest{i + 1}@okhdfcbank", "displayName": f"{prefix} #{i + 1}",
-            "bank": BANKS[i % len(BANKS)], "inDataset": True, "accountAgeDays": 360 + int(rng.random() * 900),
+            "bank": BANKS[i % len(BANKS)], "inDataset": True,
+            "accountAgeDays": (45 + int(rng.random() * 40)) if short_hist else (360 + int(rng.random() * 900)),
             "openingBalance": 10000 + int(rng.random() * 35000), "currentBalance": 12000 + int(rng.random() * 25000),
             "registeredCity": CITIES[i % len(CITIES)], "claimedRole": role, "groundTruth": "legit",
             "scenarioTag": f"Generated Scenario: Honest {role}",
             "summaryContext": f"Legitimate {role} look-alike.",
-            "baseline": {"avgDailyInflow": 3500, "avgTicketSize": 2000, "repeatPayerRatio": 0.84 + rng.random() * 0.12, "businessHourRatio": 0.8 + rng.random() * 0.15, "historicalActiveDays": 320 + int(rng.random() * 500), "dormantDaysBeforeSpike": 0},
-            "deviceIds": [f"SIM-DEV-LEG-{i + 1}"], "ipAddresses": [f"106.210.88.{1 + (i % 200)}"],
+            "baseline": {
+                "avgDailyInflow": 3500,
+                "avgTicketSize": 2000,
+                "repeatPayerRatio": (0.35 + rng.random() * 0.18) if low_repeat else (0.84 + rng.random() * 0.12),
+                "businessHourRatio": (0.42 + rng.random() * 0.18) if bursty_dormant else (0.8 + rng.random() * 0.15),
+                "historicalActiveDays": (30 + int(rng.random() * 50)) if short_hist else (320 + int(rng.random() * 500)),
+                "dormantDaysBeforeSpike": (24 + int(rng.random() * 14)) if bursty_dormant else 0,
+            },
+            "deviceIds": [dev_id], "ipAddresses": [f"106.210.88.{1 + (i % 200)}"],
         })
         corroborations.append({"id": cid, "accountId": aid, "kind": kind, "title": f"Verified {role} Record #{i + 1}", "description": f"Supports all flows for {prefix} #{i + 1}.", "supportedAmount": 24000, "currentlyVerified": not pending, "contradictsClaim": False, "provenance": "Verified Registry (SIM)", "timestamp": iso_at(day, 9, 30)})
         for k in range(5):

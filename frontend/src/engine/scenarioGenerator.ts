@@ -35,8 +35,8 @@ function isoAt(dayOffset: number, hour: number, min: number): string {
  * scenarios (rings, fan-out, fan-in, rapid pass-through, camouflage mules, mixed funds,
  * and honest look-alikes) across a 15-day time-split window (Days 1-9 train, Days 10-15 test).
  */
-export function generateScaleScenarioPack(): DatasetPack {
-  const rng = mulberry32(202702);
+export function generateScaleScenarioPack(seed = 202702): DatasetPack {
+  const rng = mulberry32(seed);
   const accounts: AccountNode[] = [];
   const transactions: TransactionEdge[] = [];
   const devices: DeviceNode[] = [];
@@ -83,13 +83,14 @@ export function generateScaleScenarioPack(): DatasetPack {
       const id = `SIM-RING-${r + 1}-M${m + 1}`;
       ringMembers.push(id);
       const isCamouflage = m === 2;
+      const camoEstablished = isCamouflage && r % 2 === 0;
       accounts.push({
         id,
         handle: `ring${r + 1}.node${m + 1}@okaxis`,
         displayName: `Ring-${r + 1} ${isCamouflage ? 'Traders (Camouflage)' : `Node-${m + 1}`}`,
         bank: BANKS[(r + m) % BANKS.length],
         inDataset: true,
-        accountAgeDays: 40 + Math.floor(rng() * 80),
+        accountAgeDays: camoEstablished ? 180 + Math.floor(rng() * 120) : 40 + Math.floor(rng() * 80),
         openingBalance: 1000 + Math.floor(rng() * 4000),
         currentBalance: 1500 + Math.floor(rng() * 8000),
         registeredCity: CITIES[(r + m) % CITIES.length],
@@ -102,10 +103,10 @@ export function generateScaleScenarioPack(): DatasetPack {
         baseline: {
           avgDailyInflow: isCamouflage ? 1400 : 220,
           avgTicketSize: 500,
-          repeatPayerRatio: isCamouflage ? 0.42 : 0.1 + rng() * 0.12,
-          businessHourRatio: isCamouflage ? 0.72 : 0.25,
-          historicalActiveDays: isCamouflage ? 18 : 7,
-          dormantDaysBeforeSpike: 26 + Math.floor(rng() * 60),
+          repeatPayerRatio: camoEstablished ? 0.62 + rng() * 0.14 : isCamouflage ? 0.42 : 0.1 + rng() * 0.12,
+          businessHourRatio: camoEstablished ? 0.8 + rng() * 0.1 : isCamouflage ? 0.72 : 0.25,
+          historicalActiveDays: camoEstablished ? 120 + Math.floor(rng() * 90) : isCamouflage ? 18 : 7,
+          dormantDaysBeforeSpike: camoEstablished ? Math.floor(rng() * 10) : 26 + Math.floor(rng() * 60),
         },
         deviceIds: [devId],
         ipAddresses: [`185.220.10${r}.${20 + m}`],
@@ -230,13 +231,14 @@ export function generateScaleScenarioPack(): DatasetPack {
   for (let i = 0; i < 15; i++) {
     const day = i < 8 ? 1 + i : 10 + (i - 8) % 5;
     const id = `SIM-CAMO-${i + 1}`;
+    const mimicsEstablished = i % 3 === 0;
     accounts.push({
       id,
       handle: `camo.biz${i + 1}@oksbi`,
       displayName: `QuickMart Camouflage #${i + 1}`,
       bank: BANKS[i % BANKS.length],
       inDataset: true,
-      accountAgeDays: 45 + Math.floor(rng() * 60),
+      accountAgeDays: mimicsEstablished ? 180 + Math.floor(rng() * 140) : 45 + Math.floor(rng() * 60),
       openingBalance: 4000,
       currentBalance: 3200 + Math.floor(rng() * 4000),
       registeredCity: CITIES[i % CITIES.length],
@@ -245,12 +247,12 @@ export function generateScaleScenarioPack(): DatasetPack {
       scenarioTag: 'Generated Scenario: Midnight Fan-In / Merchant Camouflage',
       summaryContext: `Short-history account claiming merchant sales but receiving late-night stranger fan-in without GST invoices.`,
       baseline: {
-        avgDailyInflow: 900,
+        avgDailyInflow: mimicsEstablished ? 2200 : 900,
         avgTicketSize: 1200,
-        repeatPayerRatio: 0.22 + rng() * 0.15,
-        businessHourRatio: 0.35,
-        historicalActiveDays: 14,
-        dormantDaysBeforeSpike: 30,
+        repeatPayerRatio: mimicsEstablished ? 0.68 + rng() * 0.14 : 0.22 + rng() * 0.15,
+        businessHourRatio: mimicsEstablished ? 0.78 + rng() * 0.1 : 0.35,
+        historicalActiveDays: mimicsEstablished ? 140 + Math.floor(rng() * 120) : 14,
+        dormantDaysBeforeSpike: mimicsEstablished ? 0 : 30,
       },
       deviceIds: [`SIM-DEV-CAMO-${i + 1}`],
       ipAddresses: [`103.88.12.${30 + i}`],
@@ -378,6 +380,24 @@ export function generateScaleScenarioPack(): DatasetPack {
     const id = `SIM-LEGIT-${i + 1}`;
     const corrId = `SIM-CORR-LEG-${i + 1}`;
     const pendingCheck = i % 15 === 0; // a few pending "One Question" checks
+    const shortHistory = i % 4 === 0;
+    const burstyDormant = i % 5 === 0;
+    const sharesFamilyDevice = i % 12 === 0 || i % 12 === 1;
+    const lowRepeat = i % 7 === 0;
+    const devId = sharesFamilyDevice
+      ? `SIM-DEV-LEG-SHARED-${Math.floor(i / 12)}`
+      : `SIM-DEV-LEG-${i + 1}`;
+
+    if (sharesFamilyDevice && i % 12 === 1) {
+      devices.push({
+        id: devId,
+        label: `Shared Family / Shop Tablet #${Math.floor(i / 12) + 1}`,
+        os: 'Android 14',
+        firstSeenDaysAgo: 280,
+        linkedAccountIds: [`SIM-LEGIT-${i}`, id],
+        note: 'Legitimate household / shop tablet shared between two honest accounts.',
+      });
+    }
 
     accounts.push({
       id,
@@ -385,7 +405,7 @@ export function generateScaleScenarioPack(): DatasetPack {
       displayName: `${tpl.prefix} #${i + 1}`,
       bank: BANKS[i % BANKS.length],
       inDataset: true,
-      accountAgeDays: 360 + Math.floor(rng() * 900),
+      accountAgeDays: shortHistory ? 45 + Math.floor(rng() * 40) : 360 + Math.floor(rng() * 900),
       openingBalance: 10000 + Math.floor(rng() * 35000),
       currentBalance: 12000 + Math.floor(rng() * 25000),
       registeredCity: CITIES[i % CITIES.length],
@@ -398,12 +418,12 @@ export function generateScaleScenarioPack(): DatasetPack {
       baseline: {
         avgDailyInflow: 3500,
         avgTicketSize: 2000,
-        repeatPayerRatio: 0.84 + rng() * 0.12,
-        businessHourRatio: 0.8 + rng() * 0.15,
-        historicalActiveDays: 320 + Math.floor(rng() * 500),
-        dormantDaysBeforeSpike: 0,
+        repeatPayerRatio: lowRepeat ? 0.35 + rng() * 0.18 : 0.84 + rng() * 0.12,
+        businessHourRatio: burstyDormant ? 0.42 + rng() * 0.18 : 0.8 + rng() * 0.15,
+        historicalActiveDays: shortHistory ? 30 + Math.floor(rng() * 50) : 320 + Math.floor(rng() * 500),
+        dormantDaysBeforeSpike: burstyDormant ? 24 + Math.floor(rng() * 14) : 0,
       },
-      deviceIds: [`SIM-DEV-LEG-${i + 1}`],
+      deviceIds: [devId],
       ipAddresses: [`106.210.88.${1 + (i % 200)}`],
     });
 
