@@ -82,9 +82,9 @@ export const AlertQueueView: React.FC<AlertQueueViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 max-w-full">
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
         <div className="mc-card mc-card-hover rounded-2xl p-4 relative overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-rose-500/80 to-rose-400/20" />
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">

@@ -429,7 +429,7 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen text-slate-100 flex flex-col">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip text-slate-100 flex flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-emerald-600 focus:text-white focus:text-xs focus:font-semibold"
@@ -437,14 +437,14 @@ export function App() {
         Skip to main content
       </a>
       {/* Top Navigation & Brand Header */}
-      <header className="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl sticky top-0 z-30 shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/80 ring-1 ring-white/20">
+      <header className="w-full max-w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl sticky top-0 z-30 shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0 flex-1 basis-[240px]">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/80 ring-1 ring-white/20">
               <Shield className="w-5 h-5 text-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg font-bold tracking-tight text-white">
                   MuleCourt
                 </h1>
@@ -453,7 +453,7 @@ export function App() {
                   FZ-2 MuleTrace India
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5 break-words">
                 &ldquo;Detectors accuse. MuleCourt also defends, then holds only what it can trace.&rdquo;
               </p>
             </div>
@@ -542,7 +542,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
+      <main id="main-content" className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 overflow-x-clip">
         <GuidedDemoBar
           activeStep={demoStep}
           onStart={() => {

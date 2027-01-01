@@ -54,8 +54,8 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
   };
 
   return (
-    <div className="mc-card rounded-2xl px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="mc-card w-full max-w-full min-w-0 rounded-2xl px-3 sm:px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
           <Database className="w-3.5 h-3.5 text-emerald-400" />
           Dataset Source:
