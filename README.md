@@ -86,7 +86,7 @@ cd frontend && npm audit   # 0 vulnerabilities as of C09
 | 3. MuleCourt (Prosecutor + Money Defence) | 91.9% | 100.0% | 6.1% | 44.6% | 34 / 3 / 0 / 46 |
 
 - On this synthetic pack, ML-only has 0 false alerts while MuleCourt has 3 (the 3 honest test accounts with pending corroboration awaiting the "One Question" check). The rules baseline flags all 49 honest accounts due to their template burst (`11m` turnaround, `5` senders).
-- Real external dataset evaluation (PaySim) is prepared via `backend/eval/paysim.py`, documented in [docs/EVALUATION.md](docs/EVALUATION.md); **no real PaySim CSV has been run yet**.
+- Real external dataset evaluation on **PaySim** (`ealaxi/paysim1`, 5k & 50k reservoir samples) is recorded honestly in [docs/EVALUATION.md](docs/EVALUATION.md): at `0.13%` fraud prevalence without devices/corroborations/complaint links, Rules catch `27.9%`–`41.7%` of fraud accounts (`1.5%`–`4.5%` precision, `3.5%`–`4.1%` FAR), Stage 3 equals Stage 1, and the unweighted logistic model predicts `0` positives (`Recall = 0.0%`).
 
 ### 2. Core Demo Freeze Plan (`demo-16`, C18 + C19)
 - Legacy full-freeze lockup: **Rs 1,46,500**
@@ -97,7 +97,7 @@ cd frontend && npm audit   # 0 vulnerabilities as of C09
 - [SDD.md](SDD.md) — task checklist & audit log
 - [docs/01-requirements.md](docs/01-requirements.md), [02-design.md](docs/02-design.md), [03-test-plan.md](docs/03-test-plan.md), [04-security-privacy.md](docs/04-security-privacy.md), [05-runbook-demo.md](docs/05-runbook-demo.md)
 - [docs/DEMO.md](docs/DEMO.md) — 3-minute guided demo script (built into the app with a **Reset** button)
-- [docs/EVALUATION.md](docs/EVALUATION.md) — PaySim adapter guide (results pending)
+- [docs/EVALUATION.md](docs/EVALUATION.md) — PaySim adapter & measured external evaluation results
 
 ## Limitations & Safeguards
 - **100% synthetic data:** no real personal, banking, NCRP, GST, or NPCI data is used. Never upload or commit real data.
