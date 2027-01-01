@@ -107,4 +107,4 @@ cd frontend && npm audit   # 0 vulnerabilities as of C09
 - **Risk indicators only:** outputs never prove wrongdoing or constitute legal advice; human reviewers authorize any lien.
 
 ## Licence
-No licence file has been added yet — pending team selection.
+[MIT License](LICENSE) — Copyright (c) 2027 MuleCourt FZ-2 Contributors.
