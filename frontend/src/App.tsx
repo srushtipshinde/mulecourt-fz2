@@ -152,6 +152,7 @@ export function App() {
   );
   const [showGroundTruth, setShowGroundTruth] = useState(false);
   const [backendConnected, setBackendConnected] = useState(false);
+  const [backendChecking, setBackendChecking] = useState(true);
   const [backendOutOfSync, setBackendOutOfSync] = useState(false);
   const [sessionRequestMessage, setSessionRequestMessage] = useState<
     Record<string, string>
@@ -180,6 +181,8 @@ export function App() {
           })
           .catch(() => {});
       }
+    }).finally(() => {
+      if (active) setBackendChecking(false);
     });
     return () => {
       active = false;
@@ -427,6 +430,12 @@ export function App() {
 
   return (
     <div className="min-h-screen text-slate-100 flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-emerald-600 focus:text-white focus:text-xs focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       {/* Top Navigation & Brand Header */}
       <header className="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl sticky top-0 z-30 shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
@@ -468,7 +477,9 @@ export function App() {
               }
             >
               <Server className="w-3.5 h-3.5" />
-              {backendConnected && backendOutOfSync
+              {backendChecking
+                ? 'Checking API...'
+                : backendConnected && backendOutOfSync
                 ? 'Browser Engine · Backend Out of Sync'
                 : backendConnected
                 ? 'Browser Engine · API Synced'
@@ -501,13 +512,19 @@ export function App() {
 
         {/* Segmented Tab Bar */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5">
-          <div className="inline-flex overflow-x-auto max-w-full gap-1 p-1 rounded-2xl bg-slate-900/80 border border-slate-800/90">
+          <div
+            role="tablist"
+            aria-label="MuleCourt workspace sections"
+            className="inline-flex overflow-x-auto max-w-full gap-1 p-1 rounded-2xl bg-slate-900/80 border border-slate-800/90"
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
                   className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                     active
@@ -525,7 +542,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
         <GuidedDemoBar
           activeStep={demoStep}
           onStart={() => {

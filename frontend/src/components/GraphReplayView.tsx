@@ -166,12 +166,13 @@ export const GraphReplayView: React.FC<GraphReplayViewProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={seedId}
+            aria-label="Center graph around account"
             onChange={(e) => {
               setSeedId(e.target.value);
               setFocusedAccountId(e.target.value);
               setSelectedEdgeId(null);
             }}
-            className="bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 max-w-[230px]"
+            className="bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-full sm:w-auto max-w-[230px]"
             title="Center graph around account"
           >
             {inDatasetAccounts.map((a) => (
@@ -238,6 +239,7 @@ export const GraphReplayView: React.FC<GraphReplayViewProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
+            aria-label="Zoom out graph"
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
             title="Zoom out"
           >
@@ -248,6 +250,7 @@ export const GraphReplayView: React.FC<GraphReplayViewProps> = ({
           </span>
           <button
             onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+            aria-label="Zoom in graph"
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
             title="Zoom in"
           >
@@ -305,11 +308,12 @@ export const GraphReplayView: React.FC<GraphReplayViewProps> = ({
           min={0}
           max={layout.edges.length}
           value={replayStep}
+          aria-label="Replay transfer timeline"
           onChange={(e) => {
             setIsPlaying(false);
             setReplayStep(Number(e.target.value));
           }}
-          className="flex-1 mc-slider cursor-pointer"
+          className="flex-1 min-w-[140px] mc-slider cursor-pointer"
         />
         <div className="text-xs font-mono text-emerald-300 shrink-0">
           {latestEdge
