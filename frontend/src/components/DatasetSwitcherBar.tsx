@@ -22,11 +22,13 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isParsing, setIsParsing] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadError(null);
+    setIsParsing(true);
     try {
       const text = await file.text();
       const pack = loadOrganizerDataset(text, file.name);
@@ -36,6 +38,7 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
         err instanceof Error ? err.message : 'Failed to parse uploaded file.'
       );
     } finally {
+      setIsParsing(false);
       e.target.value = '';
     }
   };
@@ -90,10 +93,12 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
         />
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-violet-500/40 bg-violet-500/15 hover:bg-violet-500/25 text-violet-200 flex items-center gap-1.5 transition-all cursor-pointer"
+          disabled={isParsing}
+          aria-label="Upload organizer CSV or JSON dataset"
+          className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-violet-500/40 bg-violet-500/15 hover:bg-violet-500/25 disabled:opacity-50 text-violet-200 flex items-center gap-1.5 transition-all cursor-pointer"
         >
           <Upload className="w-3.5 h-3.5" />
-          Upload Organizer CSV / JSON
+          {isParsing ? 'Parsing file...' : 'Upload Organizer CSV / JSON'}
         </button>
 
         <button
@@ -120,7 +125,10 @@ export const DatasetSwitcherBar: React.FC<DatasetSwitcherBarProps> = ({
       </div>
 
       {uploadError && (
-        <div className="w-full text-xs text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-lg px-3 py-1.5">
+        <div
+          role="alert"
+          className="w-full text-xs text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-lg px-3 py-1.5"
+        >
           Upload Error: {uploadError}
         </div>
       )}

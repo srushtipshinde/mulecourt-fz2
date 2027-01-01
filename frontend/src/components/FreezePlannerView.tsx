@@ -167,6 +167,13 @@ export const FreezePlannerView: React.FC<FreezePlannerViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
+              {plan.items.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                    No accounts are currently flagged or traced for hold review.
+                  </td>
+                </tr>
+              )}
               {plan.items.map((item) => {
                 const activeHold =
                   policyMode === 'precision'

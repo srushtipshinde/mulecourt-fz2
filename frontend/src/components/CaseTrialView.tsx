@@ -191,8 +191,9 @@ export const CaseTrialView: React.FC<CaseTrialViewProps> = ({
         </div>
         <select
           value={account.id}
+          aria-label="Select account case to inspect"
           onChange={(e) => onSelectAccount(e.target.value)}
-          className="bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+          className="bg-slate-950/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 w-full sm:w-auto max-w-full focus:outline-none focus:border-emerald-500/60"
         >
           {inDatasetCases.map((c) => (
             <option key={c.account.id} value={c.account.id}>

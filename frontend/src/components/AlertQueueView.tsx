@@ -236,8 +236,9 @@ export const AlertQueueView: React.FC<AlertQueueViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search accounts by ID, name, handle, or role"
               placeholder="Search account / handle / role..."
-              className="bg-slate-950/80 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-200 w-48 focus:outline-none focus:border-emerald-500/50"
+              className="bg-slate-950/80 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-200 w-full sm:w-48 focus:outline-none focus:border-emerald-500/50"
             />
             <div className="flex flex-wrap gap-1.5">
               {(['ALL', 'Urgent review', 'Review', 'Watch', 'Clear'] as const).map((v) => (
@@ -272,6 +273,26 @@ export const AlertQueueView: React.FC<AlertQueueViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
+              {filtered.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={showGroundTruth ? 8 : 7}
+                    className="px-4 py-8 text-center text-xs text-slate-400"
+                  >
+                    No accounts match the current verdict filter or search query.{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterVerdict('ALL');
+                        setSearchQuery('');
+                      }}
+                      className="text-emerald-300 underline hover:text-emerald-200 cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  </td>
+                </tr>
+              )}
               {filtered.map((item) => {
                 const isSelected = item.account.id === selectedAccountId;
                 return (
