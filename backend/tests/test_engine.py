@@ -272,6 +272,11 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
             self.assertEqual(code, 400)
             self.assertIn("error", body)
 
+            # Over 5 MB Content-Length -> 413
+            code, body = raw_post("/api/upload", b"", {"Content-Type": "application/json", "Content-Length": str(5 * 1024 * 1024 + 1)})
+            self.assertEqual(code, 413)
+            self.assertIn("error", body)
+
             # Empty upload content -> 400
             empty_up = json.dumps({"filename": "x.csv", "content": ""}).encode("utf-8")
             code, body = raw_post("/api/upload", empty_up, {"Content-Type": "application/json", "Content-Length": str(len(empty_up))})

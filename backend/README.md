@@ -13,6 +13,8 @@ python server.py
 ```
 Starts REST JSON API at `http://127.0.0.1:8000`.
 
+> **Prototype limitation (C08):** Server state is shared in memory across all visitors and there is **no authentication**. Request bodies are capped at 5 MB (`413`). Do not host with real personal or banking data.
+
 ## Run Tests
 ```powershell
 python -m unittest discover -s tests -v
