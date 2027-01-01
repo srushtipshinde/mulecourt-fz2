@@ -40,7 +40,7 @@ Total runtime: **3 minutes (180 s)**. Click **Start 3-Min Guided Demo (simulated
 - **Spoken points:**
   - "Across `demo-16`, legacy full-freeze rules lock **Rs 1,46,500**."
   - "MuleCourt recommends **Rs 37,529** in traced liens (**Rs 0** on every account with no traced victim money): **Rs 2,148** (`ACC-MULE-A`), **Rs 7,143** (`ACC-MULE-B`), **Rs 11,800** (`ACC-MULE-C1`), **Rs 16,438** (`ACC-MULE-C2`) — leaving **Rs 1,08,971 not held compared with full freeze**."
-  - "Measured on the 180-account synthetic holdout (seeds `202702` & `202799`): Rules `33/49/1/0` (FAR `100%`), ML-only `34/0/0/49` (FAR `0%`), MuleCourt `34/3/0/46` (FAR `6.1%`, the 3 pending-evidence look-alikes). No real PaySim run has been completed yet."
+  - "Measured on the 180-account synthetic holdout (seeds `202702` & `202799`): Rules `33/49/1/0` (FAR `100%`), ML-only `34/0/0/49` (FAR `0%`), MuleCourt `34/3/0/46` (FAR `6.1%`, the 3 pending-evidence look-alikes). On real PaySim data (`0.13%` fraud, no devices/invoices; see `docs/EVALUATION.md`), Stage 3 falls back to Rules (`1.5%`–`4.5%` precision, `3.5%`–`4.1%` FAR) while the unweighted logistic model predicts `0` positives (`Recall = 0.0%`)."
 
 ## Reset check
 - Click **Reset** in the Guided Demo bar to restore `CORR-CHIT-ROSTER` to unverified and clear the audit log.
