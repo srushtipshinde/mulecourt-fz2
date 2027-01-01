@@ -179,6 +179,44 @@ class TestMuleCourtServerAPI(unittest.TestCase):
         # C14: account ID is masked in log path helper
         self.assertEqual(server._safe_log_path("/api/case/ACC-MULE-B"), "/api/case/:id")
 
+    def test_optional_api_token_auth_and_rate_limiting(self) -> None:
+        import os
+
+        orig_token = os.environ.get("MULECOURT_API_TOKEN")
+        orig_limit = os.environ.get("MULECOURT_RATE_LIMIT_PER_MIN")
+        server.RATE_LIMITER.reset()
+        try:
+            os.environ["MULECOURT_API_TOKEN"] = "test-secret-token"
+            os.environ["MULECOURT_RATE_LIMIT_PER_MIN"] = "2"
+
+            # /api/health remains open
+            code, _, _ = self._request("GET", "/api/health")
+            self.assertEqual(code, 200)
+
+            # Protected route without token -> 401
+            code, _, _ = self._request("GET", "/api/freeze-plan")
+            self.assertEqual(code, 401)
+
+            # Bearer token works (2 requests allowed)
+            auth = {"Authorization": "Bearer test-secret-token"}
+            self.assertEqual(self._request("GET", "/api/freeze-plan", headers=auth)[0], 200)
+            self.assertEqual(self._request("GET", "/api/benchmarks", headers={"X-API-Key": "test-secret-token"})[0], 200)
+
+            # 3rd request within window -> 429 with Retry-After
+            code, hdrs, _ = self._request("GET", "/api/benchmarks", headers=auth)
+            self.assertEqual(code, 429)
+            self.assertEqual(hdrs.get("retry-after"), "60")
+        finally:
+            server.RATE_LIMITER.reset()
+            if orig_token is None:
+                os.environ.pop("MULECOURT_API_TOKEN", None)
+            else:
+                os.environ["MULECOURT_API_TOKEN"] = orig_token
+            if orig_limit is None:
+                os.environ.pop("MULECOURT_RATE_LIMIT_PER_MIN", None)
+            else:
+                os.environ["MULECOURT_RATE_LIMIT_PER_MIN"] = orig_limit
+
 
 if __name__ == "__main__":
     unittest.main()
