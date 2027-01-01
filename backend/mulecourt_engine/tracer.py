@@ -40,7 +40,7 @@ def compute_tri_accounting_range(own_before: float, victim_in: float, total_outf
 
 def compute_victim_money_propagation(accounts: list[dict[str, Any]], transactions: list[dict[str, Any]]) -> dict[str, float]:
     sorted_tx = sorted(transactions, key=lambda t: parse_ts_ms(t["timestamp"]))
-    acct_map = {a["id"]: a for a in accounts}
+    _ = accounts
     victim_in: dict[str, float] = {}
     tainted_pool: dict[str, float] = {}
 
@@ -49,9 +49,6 @@ def compute_victim_money_propagation(accounts: list[dict[str, Any]], transaction
             tainted_pool[tx["to"]] = tainted_pool.get(tx["to"], 0.0) + tx["amount"]
             victim_in[tx["to"]] = victim_in.get(tx["to"], 0.0) + tx["amount"]
         elif tainted_pool.get(tx["from"], 0.0) > 0:
-            frm = acct_map.get(tx["from"])
-            if frm and frm.get("groundTruth") == "innocent_recipient":
-                continue
             moved = min(tainted_pool[tx["from"]], tx["amount"])
             if moved > 0:
                 tainted_pool[tx["from"]] -= moved

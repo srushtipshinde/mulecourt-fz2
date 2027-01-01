@@ -44,6 +44,7 @@ interface CaseTrialViewProps {
   decisions: Record<string, InvestigatorDecision>;
   onSaveDecision: (decision: InvestigatorDecision) => void;
   onRequestCrossBankSession: (accountId: string) => void;
+  sessionRequestMessage?: string | null;
 }
 
 interface ScoreGaugeProps {
@@ -108,6 +109,7 @@ export const CaseTrialView: React.FC<CaseTrialViewProps> = ({
   decisions,
   onSaveDecision,
   onRequestCrossBankSession,
+  sessionRequestMessage,
 }) => {
   const [summaryLang, setSummaryLang] = useState<LanguageCode>('en');
   const [copied, setCopied] = useState(false);
@@ -849,6 +851,12 @@ export const CaseTrialView: React.FC<CaseTrialViewProps> = ({
               </div>
             </div>
           </div>
+
+          {sessionRequestMessage && (
+            <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-3 text-xs text-slate-300">
+              {sessionRequestMessage}
+            </div>
+          )}
 
           {sessions.filter((s) => s.accountId === account.id).length > 0 ? (
             <div className="space-y-2">

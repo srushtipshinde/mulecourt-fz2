@@ -60,7 +60,7 @@ Also note: on the demo pack the model trains and scores on the same accounts, so
 
 | ID | Files | Done when | Commit message | Status |
 |---|---|---|---|---|
-| C01 | `App.tsx`, both tracers | Changing `groundTruth` changes metrics only | `fix: stop ground-truth labels reaching engine decisions` | [ ] |
+| C01 | `App.tsx`, both tracers | Changing `groundTruth` changes metrics only | `fix: stop ground-truth labels reaching engine decisions` | [x] |
 | C02 | `dataset.py`, `csvLoader.ts` | Unlabelled uploads are "unknown" and show no accuracy metrics | `fix: do not infer fraud labels for uploads` | [ ] |
 | C03 | both scenario generators, ablation view, README | Harder look-alikes; real results reported, including losses | `fix: make ablation benchmark honest` | [ ] |
 | C04 | `server.py` | Failed upload leaves the old pack fully working | `fix: apply dataset only after successful analysis` | [ ] |

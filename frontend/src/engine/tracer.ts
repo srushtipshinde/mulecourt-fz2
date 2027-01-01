@@ -94,7 +94,7 @@ export function computeVictimMoneyPropagation(
     (a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)
   );
   const victimInAccount: Record<string, number> = {};
-  const accountMap = new Map(accounts.map((a) => [a.id, a]));
+  void accounts;
 
   // Seed with direct NCRP complaint inflows
   const taintedPool: Record<string, number> = {};
@@ -103,11 +103,7 @@ export function computeVictimMoneyPropagation(
       taintedPool[tx.to] = (taintedPool[tx.to] ?? 0) + tx.amount;
       victimInAccount[tx.to] = (victimInAccount[tx.to] ?? 0) + tx.amount;
     } else if ((taintedPool[tx.from] ?? 0) > 0) {
-      // Forward propagation along suspicious onward edges (bounded by sender's tainted pool)
-      const fromAcct = accountMap.get(tx.from);
-      // Do not propagate taint out of verified innocent accounts unless direct complaint
-      if (fromAcct && fromAcct.groundTruth === 'innocent_recipient') continue;
-
+      // Forward propagation bounded strictly by sender's tainted pool (never reads groundTruth)
       const availableTaint = taintedPool[tx.from];
       const movedTaint = Math.min(availableTaint, tx.amount);
       if (movedTaint > 0) {
