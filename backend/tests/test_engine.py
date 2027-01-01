@@ -63,15 +63,16 @@ class TestMuleCourtPythonBackend(unittest.TestCase):
         self.assertIn("<graphml", export_graphml(res["analyses"], pack["transactions"]))
 
     def test_scale_180_time_split_reduces_false_alerts(self) -> None:
-        pack = generate_scale_scenario_pack()
-        res = analyze_pack(pack)
-        report = res["benchmarkReport"]
-        self.assertGreater(report["trainCount"], 50)
-        self.assertGreater(report["testCount"], 50)
-        rules_m = report["metrics"][0]
-        mc_m = report["metrics"][2]
-        self.assertLess(mc_m["falseAlertRate"], rules_m["falseAlertRate"])
-        self.assertGreaterEqual(mc_m["recall"], 0.85)
+        for seed in (202702, 202799):
+            pack = generate_scale_scenario_pack(seed)
+            res = analyze_pack(pack)
+            report = res["benchmarkReport"]
+            self.assertGreater(report["trainCount"], 50)
+            self.assertGreater(report["testCount"], 50)
+            rules_m = report["metrics"][0]
+            mc_m = report["metrics"][2]
+            self.assertLess(mc_m["falseAlertRate"], rules_m["falseAlertRate"])
+            self.assertGreaterEqual(mc_m["recall"], 0.85)
 
     def test_csv_upload_parser(self) -> None:
         csv_text = "\n".join([
