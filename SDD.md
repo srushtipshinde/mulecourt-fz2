@@ -63,7 +63,7 @@ Also note: on the demo pack the model trains and scores on the same accounts, so
 | C01 | `App.tsx`, both tracers | Changing `groundTruth` changes metrics only | `fix: stop ground-truth labels reaching engine decisions` | [x] |
 | C02 | `dataset.py`, `csvLoader.ts` | Unlabelled uploads are "unknown" and show no accuracy metrics | `fix: do not infer fraud labels for uploads` | [x] |
 | C03 | both scenario generators, ablation view, README | Harder look-alikes; real results reported, including losses | `fix: make ablation benchmark honest` | [ ] |
-| C04 | `server.py` | Failed upload leaves the old pack fully working | `fix: apply dataset only after successful analysis` | [ ] |
+| C04 | `server.py` | Failed upload leaves the old pack fully working | `fix: apply dataset only after successful analysis` | [x] |
 | C05 | `server.py`, `app_fastapi.py` | Bad input gets 400 or 404 with JSON | `fix: validate API requests` | [ ] |
 | C06 | `App.tsx`, `apiClient.ts`, upload bar | Upload reaches backend, or the badge and docs say the browser engine computes | `fix: align UI with backend state` | [ ] |
 | C07 | generators, new parity test | Same scale-pack results in both languages | `test: enforce Python and TypeScript parity` | [ ] |
