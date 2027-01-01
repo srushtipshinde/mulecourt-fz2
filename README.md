@@ -40,6 +40,12 @@ Optional environment variables:
 - `PORT` (default `8000`), `HOST` (default `127.0.0.1`, or `0.0.0.0` when `PORT` is set)
 - `MULECOURT_DB_PATH` (default `backend/data/mulecourt.db`)
 - `MULECOURT_CORS_ORIGINS` (comma-separated allowlist; defaults to local `127.0.0.1` / `localhost` ports `5173` and `8000`)
+- `MULECOURT_API_TOKEN` (optional; when set, requires `Authorization: Bearer <token>` or `X-API-Key: <token>` on `/api/*` except `/api/health`)
+- `MULECOURT_RATE_LIMIT_PER_MIN` (default `120`; sliding 60-second window per IP, `0` disables)
+
+Additional hardening:
+- Per-tab `X-Session-Id` isolates visitor pack/appeal state in memory (TTL 1 hour, max 64 sessions; defaults to shared `"default"` when omitted).
+- SQLite `audit_log` is SHA-256 hash-chained; verify integrity anytime via `GET /api/audit-log/verify`.
 
 ### Option 2: Separate dev servers
 ```bash

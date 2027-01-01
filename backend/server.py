@@ -16,6 +16,7 @@ import logging
 import math
 import mimetypes
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -268,7 +269,45 @@ class AppState:
             }
 
 
+SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class SessionStateManager:
+    """TTL-evicting per-session AppState store keyed by optional X-Session-Id header."""
+
+    def __init__(self, ttl_sec: float = 3600.0, max_sessions: int = 64) -> None:
+        self._lock = threading.RLock()
+        self._ttl_sec = ttl_sec
+        self._max_sessions = max_sessions
+        self._sessions: dict[str, tuple[AppState, float]] = {}
+
+    def get(self, session_id: str | None) -> AppState:
+        sid = session_id or "default"
+        if sid == "default":
+            return STATE
+        now = time.monotonic()
+        with self._lock:
+            expired = [k for k, (_, ts) in self._sessions.items() if now - ts > self._ttl_sec]
+            for k in expired:
+                self._sessions.pop(k, None)
+            if sid in self._sessions:
+                st, _ = self._sessions[sid]
+                self._sessions[sid] = (st, now)
+                return st
+            if len(self._sessions) >= self._max_sessions:
+                oldest = min(self._sessions.items(), key=lambda item: item[1][1])[0]
+                self._sessions.pop(oldest, None)
+            st = AppState()
+            self._sessions[sid] = (st, now)
+            return st
+
+    def reset(self) -> None:
+        with self._lock:
+            self._sessions.clear()
+
+
 STATE = AppState()
+SESSIONS = SessionStateManager()
 STORE = SQLiteStore(DB_PATH)
 
 
@@ -291,7 +330,7 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, X-Session-Id")
 
     def _log_request(self, method: str, path: str, status: int, started_at: float) -> None:
         dur_ms = (time.perf_counter() - started_at) * 1000.0
@@ -378,15 +417,27 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
         finally:
             self._log_request("GET", path, self._last_status, started)
 
+    def _resolve_session_state(self) -> AppState | None:
+        raw_sid = self.headers.get("X-Session-Id", "").strip()
+        if not raw_sid:
+            return SESSIONS.get(None)
+        if not SESSION_ID_RE.match(raw_sid):
+            self._send_json(400, {"error": "Invalid X-Session-Id header (use 1-64 chars of A-Z, a-z, 0-9, _, -)."})
+            return None
+        return SESSIONS.get(raw_sid)
+
     def _handle_get(self, path: str) -> None:
+        state = self._resolve_session_state() if path.startswith("/api/") else STATE
+        if state is None:
+            return
         if path == "/api/health":
-            self._send_json(200, STATE.snapshot_health())
+            self._send_json(200, state.snapshot_health())
         elif path == "/api/analyze":
-            self._send_json(200, STATE.payload())
+            self._send_json(200, state.payload())
         elif path == "/api/freeze-plan":
-            self._send_json(200, STATE.snapshot_freeze_plan())
+            self._send_json(200, state.snapshot_freeze_plan())
         elif path == "/api/benchmarks":
-            self._send_json(200, STATE.snapshot_benchmarks())
+            self._send_json(200, state.snapshot_benchmarks())
         elif path == "/api/decisions":
             self._send_json(200, {"decisions": STORE.list_decisions()})
         elif path == "/api/audit-log":
@@ -397,13 +448,13 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self._send_json(200, STORE.export_all())
         elif path.startswith("/api/case/"):
             aid = path.split("/api/case/", 1)[1]
-            match = STATE.snapshot_case(aid)
+            match = state.snapshot_case(aid)
             if not match:
                 self._send_json(404, {"error": f"Account {aid} not found"})
             else:
                 self._send_json(200, match)
         elif path == "/api/export/graphml":
-            xml = STATE.export_xml()
+            xml = state.export_xml()
             self._last_status = 200
             self.send_response(200)
             self._send_security_headers()
@@ -465,6 +516,10 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Request body must be a JSON object."})
             return
 
+        state = self._resolve_session_state()
+        if state is None:
+            return
+
         if path == "/api/pack":
             pid = body.get("packId", "demo-16")
             if not isinstance(pid, str) or not pid.strip():
@@ -474,11 +529,11 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"error": f"Unknown packId '{pid}'."})
                 return
             pack = generate_scale_scenario_pack() if pid == "scale-180-split" else get_core_demo_pack()
-            self._send_json(200, STATE.set_pack(pack))
+            self._send_json(200, state.set_pack(pack))
         elif path == "/api/appeal/toggle":
             cid = body.get("corroborationId")
             try:
-                self._send_json(200, STATE.toggle_corroboration(cid))
+                self._send_json(200, state.toggle_corroboration(cid))
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
             except KeyError as exc:
@@ -494,7 +549,7 @@ class MuleCourtHandler(BaseHTTPRequestHandler):
                 return
             try:
                 pack = load_organizer_payload(content, filename)
-                self._send_json(200, STATE.set_pack(pack))
+                self._send_json(200, state.set_pack(pack))
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
         elif path == "/api/decisions":
